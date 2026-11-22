@@ -10,6 +10,7 @@ coverage/
 packages/database/src/generated/prisma/
 playwright-report/
 test-results/
+tests/e2e/test-results/
 firebase-debug.log
 ui-debug.log
 

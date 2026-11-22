@@ -22,13 +22,21 @@
     "check:demo-images": "pnpm --filter @event-buddy/image-api exec tsx scripts/publish-demo-images.ts --cleanup",
     "test:e2e": "pnpm --filter @event-buddy/web test:e2e",
     "build": "pnpm -r build",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
     "test:realtime": "pnpm --filter @event-buddy/chat-api test && pnpm --filter @event-buddy/web test",
-    "test:realtime:db": "pnpm --filter @event-buddy/chat-api test:membership && pnpm --filter @event-buddy/chat-api test:persistence && pnpm --filter @event-buddy/events-api test:notifications"
+    "test:realtime:db": "pnpm --filter @event-buddy/chat-api test:membership && pnpm --filter @event-buddy/chat-api test:persistence && pnpm --filter @event-buddy/events-api test:notifications",
+    "test:e2e:chat": "playwright test --config tests/e2e/playwright.config.mts",
+    "typecheck:e2e": "tsc -p tests/e2e/tsconfig.json --noEmit"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.19.2",
+    "@types/pg": "8.23.1",
     "concurrently": "^10.0.7",
     "firebase-admin": "^14.5.0",
-    "firebase-tools": "^15.37.0"
+    "firebase-tools": "^15.37.0",
+    "pg": "8.23.1",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
   }
 }

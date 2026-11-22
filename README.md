@@ -47,6 +47,8 @@ Run just one app with `pnpm dev:web`, `pnpm dev:auth`, `pnpm dev:users`, `pnpm d
 
 Event participation, notifications, conversations, and messages use the consolidated PostgreSQL schema. Chat messages persist across service restarts; access is checked against the current event RSVP or direct-chat participants. See [real-time event notifications](docs/realtime-event-notifications.md) and [chat persistence](services/chat-api/README.md).
 
+Run `TEST_DATABASE_URL=... pnpm test:e2e:chat` for Chromium group-chat, public-profile DM, and notification journeys against a disposable PostgreSQL database, including real chat service restarts. See [browser test setup and standalone DM checks](tests/e2e/README.md).
+
 ## Contributing
 
 1. Pull the latest `main` and create a focused feature branch.
