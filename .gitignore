@@ -15,3 +15,4 @@ ui-debug.log
 
 # Local Firebase Admin service-account key. Never commit this file.
 firebase-admin.json
+.pnpm-store/
