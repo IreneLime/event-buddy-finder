@@ -26,6 +26,8 @@ function monitorUnexpectedApiErrors(page: Page, errors: string[]) {
     if (!backendPorts.has(url.port)) return
     // Missing profiles are expected between Firebase signup and profile setup;
     // missing/unconfigured cloud images use the image API's fallback path.
+    // Engine.IO returns 400 when a long-poll arrives after the socket session
+    // was closed (client navigation / reconnect). That is transport noise.
     const expectedProfileNotCreatedYet = response.status() === 404 &&
       url.port === '4104' && url.pathname === '/me/profile'
     const expectedGuestAuthRejection = response.status() === 401 &&
