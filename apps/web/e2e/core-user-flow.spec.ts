@@ -163,8 +163,14 @@ test('two verified users discover, join, chat about, and cancel an event', async
     await expect(host.page.getByText('Event cancelled.')).toBeVisible()
 
     await expect(attendee.page.getByRole('status').filter({ hasText: 'Event cancelled' })).toBeVisible({ timeout: 15_000 })
-    await attendee.page.goto('/notifications')
-    await expect(attendee.page.getByText(`${eventTitle} has been cancelled.`)).toBeVisible()
+    // Prefer in-app navigation so the live chat socket is reused instead of
+    // tearing down Engine.IO mid-poll during a full document load.
+    await attendee.page.getByRole('button', { name: /Notifications/ }).click()
+    await attendee.page.getByRole('link', { name: 'View all notifications & settings' }).click()
+    await expect(attendee.page.getByRole('heading', { name: 'Notifications', exact: true })).toBeVisible()
+    await expect(
+      attendee.page.getByRole('main').getByText(`${eventTitle} has been cancelled.`),
+    ).toBeVisible()
 
     expect(apiErrors, 'The browser flow should not receive unexpected backend API failures').toEqual([])
   } finally {
