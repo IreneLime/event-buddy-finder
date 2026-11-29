@@ -35,13 +35,13 @@ function localDateTime(value?: string) {
 
 function EventEditor({ event }: { event?: EventSummary }) {
   const navigate = useNavigate()
-  const { user, getToken } = useAuth()
-  const { saveEvent, live, categories } = useEventStore()
+  const { user } = useAuth()
+  const { saveEvent, live, categories, readToken } = useEventStore()
   const [savedId, setSavedId] = useState(event?.id)
   const [file, setFile] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [photoRevision, setPhotoRevision] = useState(0)
+  const [hasPhoto, setHasPhoto] = useState<boolean>()
   const [title, setTitle] = useState(event?.title ?? '')
   const [description, setDescription] = useState(event?.description ?? '')
   const [notes, setNotes] = useState(event?.notes ?? '')
@@ -87,7 +87,7 @@ function EventEditor({ event }: { event?: EventSummary }) {
       setSavedId(result.id)
       if (live && file) {
         try {
-          const token = await getToken()
+          const token = await readToken()
           if (!token) throw new Error('Please sign in again.')
           await imageApi.upload(imagePath('event', result.id), file, token)
         } catch (error) {
@@ -105,10 +105,10 @@ function EventEditor({ event }: { event?: EventSummary }) {
     setBusy(true)
     setError('')
     try {
-      const token = await getToken()
+      const token = await readToken()
       if (!token) throw new Error('Please sign in again.')
       await imageApi.remove(imagePath('event', savedId), token)
-      setPhotoRevision((value) => value + 1)
+      setHasPhoto(false)
     } catch (error) { setError(errorMessage(error)) }
     finally { setBusy(false) }
   }
@@ -127,7 +127,7 @@ function EventEditor({ event }: { event?: EventSummary }) {
         <Field label="Search for a real address"><AddressAutocomplete value={address} city={city} disabled={busy} onChange={(value) => { setAddress(value); setCoordinates(null) }} onSelect={(selected) => { setLocation(selected.locationName); setAddress(selected.address); setCoordinates({ latitude: selected.latitude, longitude: selected.longitude }) }} /></Field>
         <Field label="Notes for attendees" hint="Meeting point, what to bring, accessibility, or other useful details"><textarea rows={3} maxLength={1000} className="w-full resize-y rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm leading-6 text-stone-900 outline-none placeholder:text-stone-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-100" placeholder="Help people know what to expect…" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <div className="grid gap-5 sm:grid-cols-2"><Field label="Price per person (CAD)"><Input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>{live && <PhotoField label="Event image" file={file} onChange={setFile} disabled={busy} />}</div>
-        {live && savedId && <div className="space-y-2"><ApiImage kind="event" id={savedId} revision={photoRevision} className="max-h-40 rounded-xl object-cover" /><Button variant="outline" type="button" disabled={busy} onClick={() => void removePhoto()}>Remove photo</Button></div>}
+        {live && savedId && hasPhoto !== false && <div className="space-y-2"><ApiImage kind="event" id={savedId} onAvailabilityChange={setHasPhoto} className="max-h-40 rounded-xl object-cover" />{hasPhoto && <Button variant="outline" type="button" disabled={busy} onClick={() => void removePhoto()}>Remove photo</Button>}</div>}
         {!live && <p className="text-sm text-stone-600"><Sparkles size={14} className="mr-1 inline" />Demo changes are saved for this session.</p>}
         {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
         <div className="flex justify-end gap-3 border-t border-stone-100 pt-5"><Button asChild variant="outline"><Link to={event ? `/events/${event.id}` : '/events'}>Cancel</Link></Button><Button type="submit" disabled={busy}>{busy ? 'Saving…' : savedId ? 'Save changes' : 'Post event'}</Button></div>

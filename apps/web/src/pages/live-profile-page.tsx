@@ -16,6 +16,7 @@ import { ApiError, errorMessage, eventApi, eventsApiUrl, imageApi, profileApi } 
 import { useApiResource } from '../lib/use-api-resource'
 import { useChatStore } from '../state/chat-context'
 import { useAuth } from '../state/auth-store'
+import { useEventStore } from '../state/event-store'
 
 const ageRanges: Record<AgeRange, string> = { under_18: 'Under 18', '18_24': '18–24', '25_34': '25–34', '35_44': '35–44', '45_plus': '45+' }
 
@@ -92,18 +93,19 @@ function VerifyEmail() {
   </Card>
 }
 
-function ProfileEditor({ profile, onSaved, onCancel }: {
+export function ProfileEditor({ profile, onSaved, onCancel }: {
   profile: CurrentUserProfile | null
   onSaved: (profile: CurrentUserProfile, photoFailed: boolean) => void
   onCancel: () => void
 }) {
   const { getToken } = useAuth()
+  const { categories, categoriesLoading, categoriesError, retryCategories } = useEventStore()
   const navigate = useNavigate()
   const [displayName, setDisplayName] = useState(profile?.displayName ?? '')
   const [affiliation, setAffiliation] = useState(profile?.affiliation ?? '')
   const [ageRange, setAgeRange] = useState<AgeRange | ''>(profile?.ageRange ?? '')
   const [bio, setBio] = useState(profile?.bio ?? '')
-  const [interests, setInterests] = useState(profile?.preferredCategories.join(', ') ?? '')
+  const [interests, setInterests] = useState<string[]>(profile?.preferredCategories ?? [])
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -122,7 +124,7 @@ function ProfileEditor({ profile, onSaved, onCancel }: {
         affiliation: affiliation.trim() || null,
         ageRange: ageRange || null,
         bio: bio.trim() || null,
-        preferredCategories: interests.split(',').map((item) => item.trim()).filter(Boolean),
+        preferredCategories: interests,
       }, !profile)
       if (file) {
         try {
@@ -138,6 +140,14 @@ function ProfileEditor({ profile, onSaved, onCancel }: {
     } catch (error) { setError(errorMessage(error)) }
     finally { setBusy(false) }
   }
+
+  function toggleInterest(category: string) {
+    setInterests((current) => current.includes(category)
+      ? current.filter((item) => item !== category)
+      : [...current, category])
+  }
+
+  const interestOptions = Array.from(new Set([...categories, ...(profile?.preferredCategories ?? [])]))
 
   async function removePhoto() {
     setBusy(true)
@@ -166,7 +176,18 @@ function ProfileEditor({ profile, onSaved, onCancel }: {
         <Field label="Affiliation (private)"><Input aria-label="Affiliation" maxLength={200} value={affiliation} onChange={(event) => setAffiliation(event.target.value)} /></Field>
       </div>
       <Field label="Public bio"><textarea aria-label="Public bio" className="w-full rounded-xl border border-stone-200 p-3" rows={4} maxLength={500} value={bio} onChange={(event) => setBio(event.target.value)} /></Field>
-      <Field label="Public interests" hint="Separate categories with commas."><Input aria-label="Public interests" placeholder="Arts, Food, Music" value={interests} onChange={(event) => setInterests(event.target.value)} /></Field>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-stone-700">Public interests</legend>
+        <p className="text-xs text-stone-500">Choose any categories you would like other members to see.</p>
+        {categoriesLoading && interestOptions.length === 0 && <p role="status" className="text-sm text-stone-500">Loading interests…</p>}
+        {categoriesError && <p role="alert" className="text-sm text-rose-700">Could not load interests. <Button type="button" size="sm" variant="outline" onClick={retryCategories}>Retry</Button></p>}
+        <div className="flex flex-wrap gap-2">
+          {interestOptions.map((category) => <label key={category} className={`cursor-pointer rounded-full border px-3.5 py-2 text-xs font-semibold transition ${interests.includes(category) ? 'border-brand-600 bg-brand-600 text-slate-950' : 'border-stone-200 bg-white text-stone-600 hover:border-brand-300 hover:text-brand-700'}`}>
+            <input className="sr-only" type="checkbox" checked={interests.includes(category)} onChange={() => toggleInterest(category)} />
+            {category}
+          </label>)}
+        </div>
+      </fieldset>
       {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
       <div className="flex justify-end gap-2">
         {profile && <Button asChild variant="outline"><Link to="/profile" onClick={onCancel}>Cancel</Link></Button>}
