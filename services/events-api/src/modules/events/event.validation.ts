@@ -2,6 +2,10 @@ import { z } from 'zod'
 
 const isoDateTime = z.string().datetime({ offset: true })
 
+function isFutureDateTime(value: string): boolean {
+  return new Date(value).getTime() > Date.now()
+}
+
 export const eventIdParamSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,149}$/, 'Invalid event id'),
 })
@@ -38,6 +42,13 @@ export const createEventBodySchema = z
     imageObjectKey: z.string().trim().min(1).optional(),
   })
   .superRefine((value, ctx) => {
+    if (!isFutureDateTime(value.startsAt)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startsAt'],
+        message: 'startsAt must be in the future',
+      })
+    }
     if (value.endsAt && value.endsAt <= value.startsAt) {
       ctx.addIssue({
         code: 'custom',
@@ -68,6 +79,13 @@ export const updateEventBodySchema = z
     message: 'At least one field is required',
   })
   .superRefine((value, ctx) => {
+    if (value.startsAt && !isFutureDateTime(value.startsAt)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['startsAt'],
+        message: 'startsAt must be in the future',
+      })
+    }
     if (value.startsAt && value.endsAt && value.endsAt !== null && value.endsAt <= value.startsAt) {
       ctx.addIssue({
         code: 'custom',
