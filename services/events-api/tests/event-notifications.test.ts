@@ -61,9 +61,10 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
   })
 
   beforeEach(async () => {
+    const futureStart = new Date(Date.now() + 48 * 60 * 60_000).toISOString()
     const event = await eventApi('/events', 'POST', {
       title: 'Notification test event', description: 'A disposable event for notification integration tests.',
-      startsAt: '2026-12-01T18:00:00Z', locationName: 'Original venue', city: 'Toronto', categoryNames: ['Music'],
+      startsAt: futureStart, locationName: 'Original venue', city: 'Toronto', categoryNames: ['Music'],
     }, 'mina', 201)
     eventId = event.id
     await database.query(`INSERT INTO event_participations(event_id, user_id, status) VALUES
@@ -123,7 +124,10 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     const delivery = once(cathy, 'notification:created', { signal: AbortSignal.timeout(5_000) })
     const approvedDelivery = once(alex, 'notification:created', { signal: AbortSignal.timeout(5_000) })
     const pendingDelivery = once(nadia, 'notification:created', { signal: AbortSignal.timeout(5_000) })
-    await eventApi(`/events/${eventId}`, 'PATCH', { startsAt: '2026-12-01T19:00:00Z', locationName: 'New venue' })
+    await eventApi(`/events/${eventId}`, 'PATCH', {
+      startsAt: new Date(Date.now() + 72 * 60 * 60_000).toISOString(),
+      locationName: 'New venue',
+    })
     const [notification] = await delivery
     assert.equal(notification.kind, 'event_updated')
     assert.equal(notification.eventId, eventId)
@@ -252,5 +256,53 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     const updated = await eventApi(`/events/${eventId}`)
     assert.equal(updated.city, 'Markham')
     assert.equal(updated.notes, 'Meet at the side door.')
+  })
+
+  test('rejects event creation and start-time updates in the past', async () => {
+    const pastStart = new Date(Date.now() - 2 * 60 * 60_000).toISOString()
+    const creation = await eventApi('/events', 'POST', {
+      title: 'Past event',
+      description: 'This event should fail lifecycle validation.',
+      startsAt: pastStart,
+      locationName: 'Old venue',
+      categoryNames: [],
+    }, 'mina', 400)
+    assert.equal(creation.error, 'Validation failed')
+    assert.deepEqual(creation.details.fieldErrors.startsAt, ['startsAt must be in the future'])
+
+    const update = await eventApi(`/events/${eventId}`, 'PATCH', { startsAt: pastStart }, 'mina', 400)
+    assert.equal(update.error, 'Validation failed')
+    assert.deepEqual(update.details.fieldErrors.startsAt, ['startsAt must be in the future'])
+  })
+
+  test('rejects participation after the event ends but allows it while the event is ongoing', async () => {
+    await database.query(
+      'UPDATE events SET starts_at = $1, ends_at = $2 WHERE id = $3',
+      [
+        new Date(Date.now() - 2 * 60 * 60_000),
+        new Date(Date.now() - 60 * 60_000),
+        eventId,
+      ],
+    )
+    const ended = await eventApi(
+      `/events/${eventId}/participation`,
+      'PUT',
+      { status: 'going' },
+      'cathy',
+      400,
+    )
+    assert.equal(ended.error, 'Cannot change participation on an ended event')
+
+    await database.query(
+      'UPDATE events SET ends_at = $1 WHERE id = $2',
+      [new Date(Date.now() + 60 * 60_000), eventId],
+    )
+    const ongoing = await eventApi(
+      `/events/${eventId}/participation`,
+      'PUT',
+      { status: 'going' },
+      'cathy',
+    )
+    assert.equal(ongoing.viewerParticipation, 'going')
   })
 })

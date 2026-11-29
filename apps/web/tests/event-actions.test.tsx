@@ -98,6 +98,17 @@ it.each([HomePage, EventsPage])('shows only upcoming events on %s', async (Page)
   expect(screen.queryByRole('link', { name: `View ${event.title}` })).toBeNull()
 })
 
+it('uses one clear home-page hero link to explore events', async () => {
+  render(<AuthProvider><EventStoreProvider><ExploreCityProvider><MemoryRouter>
+    <HomePage />
+  </MemoryRouter></ExploreCityProvider></EventStoreProvider></AuthProvider>)
+
+  const link = await screen.findByRole('link', { name: 'Explore events' })
+  expect(link.getAttribute('href')).toBe('/events')
+  expect(screen.queryByRole('link', { name: 'Find your next plan' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'See how it works' })).toBeNull()
+})
+
 it('saves event edits through the backend without shifting time or dropping existing categories', async () => {
   mount(true)
   const title = await screen.findByDisplayValue(event.title)

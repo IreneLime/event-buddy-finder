@@ -23,6 +23,9 @@ export async function setParticipation(
   if (event.status === 'cancelled') {
     throw new ApiError(400, 'Cannot change participation on a cancelled event')
   }
+  if (event.ends_at && event.ends_at.getTime() <= Date.now()) {
+    throw new ApiError(400, 'Cannot change participation on an ended event')
+  }
 
   const userExists = await eventRepository.userExists(userId)
   if (!userExists) {

@@ -32,10 +32,7 @@ export function HomePage() {
         <div className="max-w-[660px] text-white">
           <h1 id="home-heading" className="max-w-[620px] text-5xl font-semibold leading-[1.04] tracking-[-0.04em] sm:text-6xl lg:text-[76px]">A city feels smaller when you have someone to go with.</h1>
           <p className="mt-6 max-w-[520px] text-lg leading-8 text-white/90 sm:text-xl">Find a plan that sounds like you, meet people who are into it too, and turn “maybe someday” into a story from this weekend.</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Button asChild size="lg" className="rounded-full border border-white/40 bg-[#f28c45] px-6 text-[#2b1d14] shadow-lg shadow-black/20 hover:bg-[#ffa15e]"><Link to="/events">Find your next plan<ArrowRight size={17} /></Link></Button>
-            <Link to="/events" className="rounded-full border border-white/40 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20">See how it works</Link>
-          </div>
+          <Button asChild size="lg" className="mt-8 rounded-full border border-white/40 bg-[#f28c45] px-6 text-[#2b1d14] shadow-lg shadow-black/20 hover:bg-[#ffa15e]"><Link to="/events">Explore events<ArrowRight size={17} /></Link></Button>
         </div>
       </div>
     </section>
