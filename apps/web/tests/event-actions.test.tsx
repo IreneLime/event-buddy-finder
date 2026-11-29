@@ -12,6 +12,7 @@ import { ProfilePage } from '../src/pages/profile-page'
 import { ExploreCityProvider } from '../src/state/explore-city'
 
 const api = vi.hoisted(() => ({ list: vi.fn(), get: vi.fn(), create: vi.fn(), update: vi.fn(), cancel: vi.fn(), participate: vi.fn() }))
+const images = vi.hoisted(() => ({ get: vi.fn(), remove: vi.fn(), upload: vi.fn() }))
 vi.mock('../src/lib/backend-api', async (importOriginal) => ({
   ...await importOriginal<typeof import('../src/lib/backend-api')>(),
   eventsApiUrl: 'http://localhost:4001',
@@ -22,7 +23,7 @@ vi.mock('../src/lib/backend-api', async (importOriginal) => ({
     hosted: async () => [],
     participants: async () => ({ total: 2, items: [] }),
   },
-  imageApi: { get: async () => ({}) },
+  imageApi: images,
 }))
 vi.mock('../src/components/events-map', () => ({ EventMapPreview: () => <div>Map preview</div> }))
 
@@ -43,6 +44,9 @@ beforeEach(() => {
   api.create.mockImplementation(async (body) => ({ ...event, ...body, id: 'created-event' }))
   api.cancel.mockImplementation(async () => ({ ...event, status: 'cancelled' }))
   api.participate.mockImplementation(async (_id, status) => ({ ...event, viewerParticipation: status }))
+  images.get.mockResolvedValue({ imageUrl: 'https://images.example.test/event.jpg' })
+  images.remove.mockResolvedValue(undefined)
+  images.upload.mockResolvedValue({ imageUrl: 'https://images.example.test/event.jpg' })
 })
 afterEach(cleanup)
 
@@ -119,6 +123,21 @@ it('saves event edits through the backend without shifting time or dropping exis
     title: 'Updated market title', startsAt: event.startsAt, endsAt: event.endsAt,
     categoryNames: ['Food', 'Community'], city: 'Toronto', notes: 'Meet at the entrance.',
   }))
+})
+
+it('hides the remove-photo button after deleting an event cover', async () => {
+  mount(true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove photo' }))
+  await waitFor(() => expect(images.remove).toHaveBeenCalledWith('/events/night-market/image', 'dev:demo-mina'))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull())
+})
+
+it('does not offer photo removal when the saved event has no cover', async () => {
+  images.get.mockRejectedValueOnce(new Error('Image not found'))
+  mount(true)
+  await screen.findByDisplayValue(event.title)
+  await waitFor(() => expect(images.get).toHaveBeenCalled())
+  expect(screen.queryByRole('button', { name: 'Remove photo' })).toBeNull()
 })
 
 it('clears an existing optional end time by sending null to the API', async () => {
