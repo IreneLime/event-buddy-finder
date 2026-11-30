@@ -79,13 +79,6 @@ export const updateEventBodySchema = z
     message: 'At least one field is required',
   })
   .superRefine((value, ctx) => {
-    if (value.startsAt && !isFutureDateTime(value.startsAt)) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['startsAt'],
-        message: 'startsAt must be in the future',
-      })
-    }
     if (value.startsAt && value.endsAt && value.endsAt !== null && value.endsAt <= value.startsAt) {
       ctx.addIssue({
         code: 'custom',

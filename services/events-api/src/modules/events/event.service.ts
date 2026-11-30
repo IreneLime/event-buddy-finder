@@ -80,6 +80,17 @@ export async function updateEvent(
     throw new ApiError(400, 'Cancelled events cannot be updated')
   }
 
+  if (body.startsAt) {
+    const submittedStartTime = new Date(body.startsAt).getTime()
+    const startTimeChanged = submittedStartTime !== ownership.starts_at.getTime()
+    if (startTimeChanged && submittedStartTime <= Date.now()) {
+      throw new ApiError(400, 'Validation failed', {
+        formErrors: [],
+        fieldErrors: { startsAt: ['startsAt must be in the future'] },
+      })
+    }
+  }
+
   if (body.startsAt || body.endsAt !== undefined) {
     const startsAt = body.startsAt ?? ownership.starts_at.toISOString()
     const endsAt =
