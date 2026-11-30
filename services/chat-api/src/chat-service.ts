@@ -38,12 +38,13 @@ export class ChatService {
       id: conversation.id, kind: conversation.kind, eventId: conversation.eventId,
       title: conversation.kind === 'direct' ? this.user(other!).displayName : conversation.title,
       memberCount: conversation.memberIds.size, createdAt: conversation.createdAt,
+      directStatus: conversation.kind === 'direct' ? conversation.directStatus ?? 'accepted' : undefined, directRequestedByUserId: conversation.directRequestedByUserId,
       lastMessage: this.store.messages.get(conversation.id)?.at(-1),
     }
   }
 
   ListGroupChats(userId: string) {
-    return [...this.store.conversations.values()].filter((item) => item.memberIds.has(userId))
+    return [...this.store.conversations.values()].filter((item) => item.memberIds.has(userId) && item.directStatus !== 'declined')
       .map((item) => this.summary(item, userId))
       .sort((a, b) => (b.lastMessage?.createdAt ?? b.createdAt).localeCompare(a.lastMessage?.createdAt ?? a.createdAt))
   }
@@ -136,27 +137,51 @@ export class ChatService {
     const targetId = requiredText(target, 'userId', 150)
     this.user(targetId)
     if (targetId === userId) throw new HttpError(400, 'INVALID_INPUT', 'Choose another user to message.')
-    const sharedEvent = [...this.store.events.values()].some((event) => {
-      const a = event.participations.get(userId), b = event.participations.get(targetId)
-      return a && a !== 'withdrawn' && b && b !== 'withdrawn'
-    })
-    if (!sharedEvent) throw new HttpError(403, 'FORBIDDEN', 'You must share an event to start a direct message.')
     const existing = [...this.store.conversations.values()].find((item) => item.kind === 'direct' && item.memberIds.has(userId) && item.memberIds.has(targetId))
-    if (existing) return this.GetGroupChat(existing.id, userId)
+    if (existing) {
+      if (existing.directStatus === 'declined') {
+        if (existing.directRequestedByUserId === userId) throw new HttpError(403, 'DIRECT_REQUEST_DECLINED', 'This user declined your message request.')
+        existing.directStatus = 'pending'
+        existing.directRequestedByUserId = userId
+        existing.directDecidedByUserId = undefined
+      }
+      return this.GetGroupChat(existing.id, userId)
+    }
     const id = randomUUID()
-    this.store.conversations.set(id, { id, kind: 'direct', title: 'Direct message', ownerUserId: userId, memberIds: new Set([userId, targetId]), createdAt: new Date().toISOString() })
+    this.store.conversations.set(id, { id, kind: 'direct', title: 'Direct message', ownerUserId: userId, memberIds: new Set([userId, targetId]), createdAt: new Date().toISOString(), directStatus: 'pending', directRequestedByUserId: userId })
     this.store.messages.set(id, [])
     return this.GetGroupChat(id, userId)
   }
 
+  respondToDirectRequest(id: string, userId: string, action: 'accept' | 'decline') {
+    const conversation = this.conversation(id, userId)
+    if (conversation.kind !== 'direct' || conversation.directStatus !== 'pending') throw new HttpError(409, 'REQUEST_NOT_PENDING', 'This message request is no longer pending.')
+    if (conversation.directRequestedByUserId === userId) throw new HttpError(403, 'FORBIDDEN', 'Only the recipient can respond to this message request.')
+    conversation.directStatus = action === 'accept' ? 'accepted' : 'declined'
+    conversation.directDecidedByUserId = userId
+    return { conversation: this.GetGroupChat(id, userId), recipients: [...conversation.memberIds] }
+  }
+
   send(id: unknown, userId: string, body: unknown) {
     const conversationId = requiredText(id, 'conversationId', 150)
-    this.conversation(conversationId, userId)
+    const conversation = this.conversation(conversationId, userId)
+    if (conversation.kind === 'direct' && conversation.directStatus && conversation.directStatus !== 'accepted') throw new HttpError(403, 'DIRECT_REQUEST_PENDING', 'Accept this message request before sending messages.')
     const message = { id: randomUUID(), conversationId, senderUserId: userId, senderDisplayName: this.user(userId).displayName, body: requiredText(body, 'body', 2000), createdAt: new Date().toISOString() }
     const messages = this.store.messages.get(conversationId) ?? []
     messages.push(message)
     this.store.messages.set(conversationId, messages)
     return message
+  }
+
+  deleteMessage(conversationId: string, userId: string, messageId: string) {
+    const conversation = this.conversation(conversationId, userId)
+    const messages = this.store.messages.get(conversationId) ?? []
+    const index = messages.findIndex((message) => message.id === messageId)
+    if (index < 0) throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found.')
+    if (messages[index].senderUserId !== userId) throw new HttpError(403, 'FORBIDDEN', 'You can only delete your own messages.')
+    messages.splice(index, 1)
+    this.store.messages.set(conversationId, messages)
+    return [...conversation.memberIds]
   }
 
   inbox(userId: string) { return this.store.notifications.get(userId) ?? [] }

@@ -9,7 +9,7 @@ are verified through the auth API. Demo identity headers are development-only.
 
 Set the same `DATABASE_URL` for the events-api and chat-api implementations
 now available together on main. Notification delivery
-also requires migrations 001–004 described in
+also requires all migrations described in
 [real-time event notifications](../../docs/realtime-event-notifications.md).
 
 ```sh
@@ -60,7 +60,7 @@ to hard-coded chat fixtures. For Firebase locally, run `CHAT_DEV_MODE=false pnpm
   membership table, so leaving an event chat revokes access without deleting
   message history. Foreign keys restrict hard deletion of accounts referenced
   by chat history.
-- The PostgreSQL persistence tests apply migrations 001–004 and verify that
+- The PostgreSQL persistence tests apply migrations 001–007 and verify that
   seeded event/direct history survives, direct chats use the consolidated
   participant columns, and a profile referenced by chat history cannot be
   hard-deleted.
@@ -77,7 +77,9 @@ All routes except `/health` require a valid identity and database profile.
 | `GET /conversations/:id/members` | Current member list |
 | `GET /conversations/:id/messages?limit=50&before=<id>` | Paginated history; limit 1–100 |
 | `POST /conversations/:id/messages` | `{ body }`; same permission checks as Socket.IO |
-| `POST /conversations/direct` | `{ userId }`; requires a currently shared event to start a DM |
+| `DELETE /conversations/:id/messages/:messageId` | Permanently delete one of the caller's own messages; other members receive a live update |
+| `POST /conversations/direct` | `{ userId }`; starts or opens a direct-message request with another profile |
+| `PATCH /conversations/:id/request` | `{ action: "accept" | "decline" }`; only the recipient can answer a pending request |
 | `GET /me/notifications?before=<id>` | Saved alerts, unread count, pagination |
 | `PATCH /me/notifications/:id/read` | Mark only the caller's notification read |
 | `PATCH /me/notifications/read-all` | Mark the caller's inbox read |
@@ -92,10 +94,15 @@ injects `PostgresChats` and `PostgresEventMembership`, including in development.
 Production startup requires an identity verifier, an authoritative membership
 source, and persistent chat storage. `/health` reports `storage: postgresql`.
 
+New direct conversations start as message requests. The recipient must accept
+before either person can send messages; the recipient can decline instead.
+Existing direct conversations remain accepted.
+
 Socket.IO `message:send` accepts `{ conversationId, body }` and acknowledges a
 saved message or error. The sender comes from the verified socket identity.
-`message:created`, `conversations:changed`, `notification:created`, and
-`notifications:changed` update the frontend. Message bodies contain 1–2000
+`message:created`, `message:deleted`, `conversations:changed`,
+`notification:created`, and `notifications:changed` update connected clients.
+Message bodies contain 1–2000
 non-whitespace characters; request bodies are limited to 16 KB. Read receipts are
 not implemented.
 
@@ -107,7 +114,7 @@ pnpm --filter @event-buddy/chat-api typecheck
 ```
 
 The database regression runs the actual merged events API with real HTTP and
-Socket.IO requests, using migrations 001–004 in a disposable database:
+Socket.IO requests, using migrations 001–007 in a disposable database:
 
 ```sh
 TEST_DATABASE_URL="$DATABASE_URL" pnpm --filter @event-buddy/chat-api test:membership

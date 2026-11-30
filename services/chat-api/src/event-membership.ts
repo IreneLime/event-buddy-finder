@@ -126,15 +126,6 @@ export class EventChatAccess {
     return this.service.ListGroupChats(userId).filter((chat) => chat.kind === 'direct' || allowed.has(chat.id))
   }
 
-  async canStartDirect(userId: string, targetId: string) {
-    if (!this.source) return
-    const events = await this.source.forUser(userId)
-    for (const event of events) this.apply(event)
-    if (!events.some((event) => event.members.some((member) => member.userId === userId) && event.members.some((member) => member.userId === targetId))) {
-      throw new HttpError(403, 'FORBIDDEN', 'You must share an event to start a direct message.')
-    }
-  }
-
   async recipients(id: string) {
     const existing = this.service.store.conversations.get(id)
     if (!existing) return []

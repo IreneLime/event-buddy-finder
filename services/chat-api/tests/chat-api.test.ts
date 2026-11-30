@@ -94,6 +94,20 @@ test('messages are isolated by conversation, ordered, and paginated without over
   assert.equal(dm.messages.items.length, 1)
 })
 
+test('only the sender can delete a message, and connected members receive the deletion', async () => {
+  const created = await (await api('/conversations/chat-night-market/messages', 'cathy', 'POST', { body: 'Please remove this message' })).json() as ConversationMessage
+  const mina = await connect('mina')
+  const deleted = once(mina, 'message:deleted', { signal: AbortSignal.timeout(3000) })
+
+  assert.equal((await api(`/conversations/chat-night-market/messages/${created.id}`, 'mina', 'DELETE')).status, 403)
+  assert.equal((await api(`/conversations/chat-night-market/messages/${created.id}`, 'cathy', 'DELETE')).status, 204)
+  const [notice] = await deleted
+  assert.deepEqual(notice, { conversationId: 'chat-night-market', messageId: created.id })
+  const history = await (await api('/conversations/chat-night-market/messages', 'mina')).json()
+  assert.equal(history.items.some((message: ConversationMessage) => message.id === created.id), false)
+  mina.disconnect()
+})
+
 test('Socket.IO delivers once to current members and rejects unauthorized sends', async () => {
   const cathy = await connect('cathy'), mina = await connect('mina'), outsider = await connect('clay-club')
   const observed: ConversationMessage[] = []
@@ -141,12 +155,15 @@ test('event updates save offline notifications; only their recipient can mark th
   assert.equal(offlineInbox.items[0].kind, 'event_cancelled')
 })
 
-test('direct conversations require a shared event and cannot be self-created', async () => {
+test('direct messages start as requests and require recipient acceptance', async () => {
   assert.equal((await api('/conversations/direct', 'cathy', 'POST', { userId: 'cathy' })).status, 400)
-  assert.equal((await api('/conversations/direct', 'cathy', 'POST', { userId: 'run-club' })).status, 403)
-  const dm = await (await api('/conversations/direct', 'cathy', 'POST', { userId: 'mina' })).json()
-  assert.equal(dm.id, 'mina-dm')
-  const reverse = await (await api('/conversations/direct', 'mina', 'POST', { userId: 'cathy' })).json()
+  const dm = await (await api('/conversations/direct', 'cathy', 'POST', { userId: 'alex' })).json()
+  assert.equal(dm.directStatus, 'pending')
+  assert.equal((await api(`/conversations/${dm.id}/messages`, 'alex', 'POST', { body: 'Too soon' })).status, 403)
+  const response = await api(`/conversations/${dm.id}/request`, 'alex', 'PATCH', { action: 'accept' })
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).directStatus, 'accepted')
+  const reverse = await (await api('/conversations/direct', 'alex', 'POST', { userId: 'cathy' })).json()
   assert.equal(reverse.id, dm.id)
   assert.equal(reverse.title, 'Cathy Chen')
 })

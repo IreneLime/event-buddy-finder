@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Compass, Handshake, MapPin, Menu, MessageCircle, Plus, UserRound, X } from 'lucide-react'
 import { Avatar } from '../ui/avatar'
@@ -9,6 +9,8 @@ import { useAuth } from '../../state/auth-store'
 import { useExploreCity } from '../../state/explore-city'
 import { NotificationsMenu } from '../notifications-menu'
 import { EventNotificationToast } from '../event-notification-toast'
+import { profileApi } from '../../lib/backend-api'
+import { useApiResource } from '../../lib/use-api-resource'
 
 const primaryLinks = [
   { to: '/', label: 'Home', icon: Handshake },
@@ -29,7 +31,13 @@ export function AppShell() {
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const isChatPage = pathname === '/chats' || pathname.startsWith('/chats/')
-  const { user, signOut } = useAuth()
+  const isProfilePage = pathname.startsWith('/profile')
+  const { user, signOut, live } = useAuth()
+  const loadProfile = useCallback((signal: AbortSignal) => user && live
+    ? profileApi.get(user.id, signal)
+    : Promise.resolve(undefined), [isProfilePage, live, user?.id])
+  const profile = useApiResource(loadProfile)
+  const navDisplayName = live ? profile.data?.displayName ?? user?.displayName ?? 'Member' : user?.displayName ?? 'Member'
   const { city, setCity } = useExploreCity()
   const [signOutError, setSignOutError] = useState('')
 
@@ -54,7 +62,7 @@ export function AppShell() {
           <label className="hidden items-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2 text-sm font-bold text-stone-700 shadow-sm sm:flex"><MapPin size={17} className="text-brand-700" /><span className="hidden lg:inline">Explore</span><select aria-label="Choose city to explore" value={city} onChange={(event) => setCity(event.target.value)} className="max-w-36 cursor-pointer bg-transparent text-sm font-bold text-stone-900 outline-none">{exploreCities.map((name) => <option key={name}>{name}</option>)}</select></label>
           {user && <NotificationsMenu />}
           {user ? <NavLink to="/events/new" className={`${buttonVariants({ size: 'sm' })} hidden sm:inline-flex`}><Plus size={16} />Create event</NavLink> : <NavLink to="/login" className={`${buttonVariants({ size: 'sm' })} hidden sm:inline-flex`}>Sign in</NavLink>}
-          {user && <NavLink to="/profile" aria-label={`${user.displayName} profile`} className="hidden rounded-full ring-offset-2 transition hover:ring-2 hover:ring-brand-200 sm:block"><Avatar name={user.displayName} /></NavLink>}
+          {user && <NavLink to="/profile" aria-label={`${navDisplayName} profile`} className="hidden rounded-full ring-offset-2 transition hover:ring-2 hover:ring-brand-200 sm:block"><Avatar name={navDisplayName} /></NavLink>}
           {user && <Button variant="ghost" size="sm" className="hidden md:inline-flex" onClick={() => void handleSignOut()}>Sign out</Button>}
           <Button variant="ghost" size="icon" className="md:hidden" aria-label={mobileOpen ? 'Close navigation' : 'Open navigation'} onClick={() => setMobileOpen((open) => !open)}>
             {mobileOpen ? <X size={20} /> : <Menu size={20} />}

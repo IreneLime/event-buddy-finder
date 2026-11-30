@@ -11,6 +11,7 @@ import { Field } from '../components/ui/field'
 import { Input } from '../components/ui/input'
 import { Card } from '../components/ui/card'
 import { Button } from '../components/ui/button'
+import { AddressAutocomplete, type SelectedAddress } from '../components/address-autocomplete'
 
 export function EventFormPage() {
   const { eventId } = useParams()
@@ -47,6 +48,8 @@ function EventEditor({ event }: { event?: EventSummary }) {
   const [city, setCity] = useState(event?.city ?? 'Toronto')
   const [location, setLocation] = useState(event?.locationName ?? '')
   const [address, setAddress] = useState(event?.address ?? '')
+  const [coordinates, setCoordinates] = useState<Pick<SelectedAddress, 'latitude' | 'longitude'> | null>(() =>
+    event?.latitude != null && event.longitude != null ? { latitude: event.latitude, longitude: event.longitude } : null)
   const [startsAt, setStartsAt] = useState(localDateTime(event?.startsAt))
   const [endsAt, setEndsAt] = useState(event?.endsAt ? localDateTime(event.endsAt) : '')
   const [price, setPrice] = useState(event?.priceAmount?.toString() ?? '0')
@@ -71,8 +74,8 @@ function EventEditor({ event }: { event?: EventSummary }) {
         locationName: location,
         city,
         address,
-        latitude: event?.latitude,
-        longitude: event?.longitude,
+        latitude: coordinates?.latitude ?? (event ? null : undefined),
+        longitude: coordinates?.longitude ?? (event ? null : undefined),
         categoryNames: selectedCategory === event?.categoryNames[0] ? event.categoryNames : [selectedCategory],
         priceAmount: Number(price) || 0,
         status: event?.status ?? 'scheduled',
@@ -119,9 +122,9 @@ function EventEditor({ event }: { event?: EventSummary }) {
         <Field label="Description" hint="What will people do? What should they know before joining?"><textarea required minLength={12} rows={5} className="w-full resize-y rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm leading-6 text-stone-900 outline-none placeholder:text-stone-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-100" placeholder="Tell people what makes this event special…" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <div className="grid gap-5 sm:grid-cols-2"><Field label="Start date and time"><Input required type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} /></Field><Field label="End date and time" hint="Optional"><Input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} /></Field></div>
         <Field label="Category"><select required value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-800 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-100"><option value="">Choose a category</option>{Array.from(new Set([...categories, ...(event?.categoryNames ?? [])])).map((category) => <option key={category}>{category}</option>)}</select></Field>
-        <Field label="City"><select required value={city} onChange={(e) => setCity(e.target.value)} className="h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-800 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-100">{['Toronto', 'Mississauga', 'Brampton', 'Markham', 'Vaughan', 'Richmond Hill', 'Oakville'].map((name) => <option key={name}>{name}</option>)}</select></Field>
+        <Field label="City"><select required value={city} onChange={(e) => { setCity(e.target.value); setCoordinates(null) }} className="h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 text-sm text-stone-800 outline-none focus:border-brand-300 focus:ring-4 focus:ring-brand-100">{['Toronto', 'Mississauga', 'Brampton', 'Markham', 'Vaughan', 'Richmond Hill', 'Oakville'].map((name) => <option key={name}>{name}</option>)}</select></Field>
         <Field label="Location"><div className="relative"><MapPin size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" /><Input required className="pl-10" placeholder="Place or venue name" value={location} onChange={(e) => setLocation(e.target.value)} /></div></Field>
-        <Field label="Address or meeting point"><Input placeholder="Street address or useful directions" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+        <Field label="Search for a real address"><AddressAutocomplete value={address} city={city} disabled={busy} onChange={(value) => { setAddress(value); setCoordinates(null) }} onSelect={(selected) => { setLocation(selected.locationName); setAddress(selected.address); setCoordinates({ latitude: selected.latitude, longitude: selected.longitude }) }} /></Field>
         <Field label="Notes for attendees" hint="Meeting point, what to bring, accessibility, or other useful details"><textarea rows={3} maxLength={1000} className="w-full resize-y rounded-xl border border-stone-200 bg-white px-3.5 py-3 text-sm leading-6 text-stone-900 outline-none placeholder:text-stone-400 focus:border-brand-300 focus:ring-4 focus:ring-brand-100" placeholder="Help people know what to expect…" value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
         <div className="grid gap-5 sm:grid-cols-2"><Field label="Price per person (CAD)"><Input type="number" min="0" step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>{live && <PhotoField label="Event image" file={file} onChange={setFile} disabled={busy} />}</div>
         {live && savedId && <div className="space-y-2"><ApiImage kind="event" id={savedId} revision={photoRevision} className="max-h-40 rounded-xl object-cover" /><Button variant="outline" type="button" disabled={busy} onClick={() => void removePhoto()}>Remove photo</Button></div>}

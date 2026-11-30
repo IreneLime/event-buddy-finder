@@ -27,6 +27,8 @@ model AppUser {
   notificationsSent          Notification[] @relation("NotificationActor")
   conversationsAsParticipantOne Conversation[] @relation("ConversationParticipantOne")
   conversationsAsParticipantTwo Conversation[] @relation("ConversationParticipantTwo")
+  directRequestsSent          Conversation[]   @relation("DirectRequestSender")
+  directRequestsDecided       Conversation[]   @relation("DirectRequestDecider")
 
   @@index([preferredCategories], type: Gin, map: "app_users_preferred_categories_gin_idx")
   @@map("app_users")
@@ -88,10 +90,15 @@ model Conversation {
   eventId                BigInt?  @unique(map: "conversations_one_event_chat_idx") @map("event_id")
   participantOneUserId   String?  @map("participant_one_user_id")
   participantTwoUserId   String?  @map("participant_two_user_id")
+  directStatus            String   @default("accepted") @map("direct_status")
+  directRequestedByUserId String?  @map("direct_requested_by_user_id")
+  directDecidedByUserId   String?  @map("direct_decided_by_user_id")
   createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   event                  Event?   @relation(fields: [eventId], references: [id], onDelete: Cascade)
   participantOne         AppUser? @relation("ConversationParticipantOne", fields: [participantOneUserId], references: [firebaseUid], onDelete: Restrict)
   participantTwo         AppUser? @relation("ConversationParticipantTwo", fields: [participantTwoUserId], references: [firebaseUid], onDelete: Restrict)
+  directRequestedBy      AppUser? @relation("DirectRequestSender", fields: [directRequestedByUserId], references: [firebaseUid], onDelete: Restrict)
+  directDecidedBy        AppUser? @relation("DirectRequestDecider", fields: [directDecidedByUserId], references: [firebaseUid], onDelete: Restrict)
   messages               Message[]
 
   notifications Notification[]

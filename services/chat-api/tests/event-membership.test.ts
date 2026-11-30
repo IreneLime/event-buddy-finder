@@ -53,7 +53,7 @@ describe('events API owns event-chat membership', {
     url.pathname = `/${name}`
     databaseUrl = url.toString()
     database = new pg.Pool({ connectionString: databaseUrl })
-for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql', '003_realtime_event_notifications.sql', '004_consolidate_schema.sql', '005_chat_message_notifications.sql', '006_demo_image_object_keys.sql']) {
+    for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql', '003_realtime_event_notifications.sql', '004_consolidate_schema.sql', '005_chat_message_notifications.sql', '006_demo_image_object_keys.sql', '007_direct_message_requests.sql']) {
       await database.query(await readFile(new URL(`../../../database/migrations/${migration}`, import.meta.url), 'utf8'))
     }
     await database.query(`INSERT INTO app_users(firebase_uid, email, display_name) VALUES
@@ -156,7 +156,9 @@ for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql
     assert.equal((await (await chatApi('/ListGroupChats', guest)).json()).items.some((item: { id: string }) => item.id === joined.id), false)
     assert.equal((await chatApi(`/events/${event.id}/conversation/membership`, guest, 'POST')).status, 403)
     assert.equal((await chatApi(`/UpdateGroupChat/${joined.id}`, guest, 'PATCH', { status: 'going' })).status, 409)
-    assert.equal((await chatApi('/conversations/direct', guest, 'POST', { userId: host })).status, 403)
+    const messageRequest = await chatApi('/conversations/direct', guest, 'POST', { userId: host })
+    assert.equal(messageRequest.status, 201)
+    assert.equal((await messageRequest.json()).directStatus, 'pending')
     assert.equal((await eventApi(`/events/${event.id}`, guest)).viewerParticipation, 'withdrawn')
 
     socket.disconnect()

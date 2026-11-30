@@ -18,24 +18,31 @@ describe('chat business rules (unit tests, memory adapter)', () => {
     assert.equal(service.history(first.id, 'cathy').items[0].body, 'Where should we meet?')
   })
 
-  test('interested participants can start one shared direct conversation in either direction', () => {
-    service.participate('night-market', 'nadia', 'interested')
+  test('any member can request a direct conversation; recipient acceptance unlocks messages', () => {
     const direct = service.direct('cathy', 'nadia')
     assert.equal(direct.kind, 'direct')
+    assert.equal(direct.directStatus, 'pending')
+    assert.equal(direct.directRequestedByUserId, 'cathy')
     assert.deepEqual(direct.members.map((member) => member.userId).sort(), ['cathy', 'nadia'])
     assert.equal(service.direct('nadia', 'cathy').id, direct.id)
+    assert.throws(() => service.send(direct.id, 'nadia', 'Before acceptance'), { code: 'DIRECT_REQUEST_PENDING' })
+    service.respondToDirectRequest(direct.id, 'nadia', 'accept')
     const message = service.send(direct.id, 'nadia', 'See you at the entrance')
     assert.deepEqual(service.history(direct.id, 'cathy').items, [message])
     assert.throws(() => service.history(direct.id, 'alex'), { code: 'FORBIDDEN' })
   })
 
-  test('self messaging and unrelated or withdrawn users cannot create a direct chat', () => {
+  test('self messaging is blocked; unrelated and withdrawn users can create requests', () => {
     const count = service.store.conversations.size
     assert.throws(() => service.direct('cathy', 'cathy'), { code: 'INVALID_INPUT' })
-    assert.throws(() => service.direct('cathy', 'run-club'), { code: 'FORBIDDEN' })
+    assert.throws(() => service.direct('cathy', 'unknown-user'), { code: 'UNAUTHENTICATED' })
     service.participate('night-market', 'alex', 'withdrawn')
-    assert.throws(() => service.direct('cathy', 'alex'), { code: 'FORBIDDEN' })
-    assert.equal(service.store.conversations.size, count)
+    const request = service.direct('cathy', 'alex')
+    assert.equal(request.directStatus, 'pending')
+    assert.equal(service.store.conversations.size, count + 1)
+    assert.throws(() => service.respondToDirectRequest(request.id, 'cathy', 'accept'), { code: 'FORBIDDEN' })
+    service.respondToDirectRequest(request.id, 'alex', 'decline')
+    assert.throws(() => service.direct('cathy', 'alex'), { code: 'DIRECT_REQUEST_DECLINED' })
   })
 
   test('permissions are checked before validating or saving the message', () => {

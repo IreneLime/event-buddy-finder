@@ -8,7 +8,9 @@ export interface ChatPersistence {
   event(eventId: string, userId: string): Promise<ConversationDetail>
   history(id: string, userId: string, limit?: number, before?: string): Promise<MessagePage>
   direct(userId: string, target: string): Promise<ConversationDetail>
+  respondToDirectRequest(id: string, userId: string, action: 'accept' | 'decline'): Promise<{ conversation: ConversationDetail; recipients: string[] }>
   send(id: string, userId: string, body: unknown): Promise<{ message: ConversationMessage; recipients: string[] }>
+  deleteMessage(id: string, userId: string, messageId: string): Promise<string[]>
   close(): Promise<void>
 }
 
@@ -20,6 +22,8 @@ interface Conversation {
   title: string
   createdAt: string
   members: ChatMember[]
+  directStatus?: 'pending' | 'accepted' | 'declined'
+  directRequestedByUserId?: string
 }
 
 interface MessageRow {
@@ -110,15 +114,17 @@ export class PostgresChats implements ChatPersistence {
     }
     const directId = /^direct-(\d+)$/.exec(id)?.[1]
     if (!directId) throw new HttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.')
-    const result = await client.query<{ id: string; created_at: Date; participant_one_user_id: string; participant_two_user_id: string }>(
-      `SELECT id::text, created_at, participant_one_user_id, participant_two_user_id
+    const result = await client.query<{ id: string; created_at: Date; participant_one_user_id: string; participant_two_user_id: string; direct_status: 'pending' | 'accepted' | 'declined'; direct_requested_by_user_id: string }>(
+      `SELECT id::text, created_at, participant_one_user_id, participant_two_user_id, direct_status, direct_requested_by_user_id
        FROM conversations WHERE id::text = $1 AND kind = 'direct' FOR SHARE`, [directId])
     const row = result.rows[0]
     if (!row) throw new HttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found.')
     const members = await client.query<{ user_id: string; display_name: string }>(`SELECT firebase_uid AS user_id, display_name
       FROM app_users WHERE firebase_uid = ANY($1::text[]) ORDER BY firebase_uid`, [[row.participant_one_user_id, row.participant_two_user_id]])
     const conversation = this.authorize({ databaseId: row.id, id: `direct-${row.id}`, kind: 'direct', title: '',
-      createdAt: row.created_at.toISOString(), members: members.rows.map((member) => ({ userId: this.chatUser(member.user_id), displayName: member.display_name })) }, userId)
+      createdAt: row.created_at.toISOString(), directStatus: row.direct_status,
+      directRequestedByUserId: this.chatUser(row.direct_requested_by_user_id),
+      members: members.rows.map((member) => ({ userId: this.chatUser(member.user_id), displayName: member.display_name })) }, userId)
     conversation.title = conversation.members.find((member) => member.userId !== userId)?.displayName ?? 'Direct message'
     return conversation
   }
@@ -135,6 +141,7 @@ export class PostgresChats implements ChatPersistence {
       const cursor = await client.query('SELECT 1 FROM messages WHERE id = $1 AND conversation_id = $2', [before, conversation.databaseId])
       if (!cursor.rowCount) throw new HttpError(400, 'INVALID_CURSOR', 'Message cursor not found in this conversation.')
     }
+    if (conversation.kind === 'direct' && conversation.directStatus !== 'accepted') return { items: [] }
     // Compare timestamps in PostgreSQL to retain microsecond precision, with id
     // as the tie-breaker for messages sharing the same timestamp.
     const result = await client.query<MessageRow>(`${messageSelect}
@@ -148,6 +155,7 @@ export class PostgresChats implements ChatPersistence {
   private async summary(client: pg.PoolClient, conversation: Conversation): Promise<ConversationSummary> {
     const latest = await client.query<MessageRow>(`${messageSelect} WHERE m.conversation_id = $1 ORDER BY m.created_at DESC, m.id DESC LIMIT 1`, [conversation.databaseId])
     return { id: conversation.id, kind: conversation.kind, eventId: conversation.eventId, title: conversation.title,
+      directStatus: conversation.directStatus, directRequestedByUserId: conversation.directRequestedByUserId,
       createdAt: conversation.createdAt, memberCount: conversation.members.length,
       lastMessage: latest.rows[0] ? this.message(latest.rows[0], conversation.id) : undefined }
   }
@@ -162,7 +170,8 @@ export class PostgresChats implements ChatPersistence {
         LEFT JOIN event_participations p ON p.event_id = e.id AND p.user_id = $1
         WHERE p.status IN ${active} OR (e.created_by_user_id = $1 AND p.user_id IS NULL)`, [this.databaseUser(userId)])
       const directs = await client.query<{ id: string }>(`SELECT c.id::text FROM conversations c
-        WHERE c.kind = 'direct' AND $1 IN (c.participant_one_user_id, c.participant_two_user_id)`, [this.databaseUser(userId)])
+        WHERE c.kind = 'direct' AND c.direct_status <> 'declined'
+          AND $1 IN (c.participant_one_user_id, c.participant_two_user_id)`, [this.databaseUser(userId)])
       const summaries: ConversationSummary[] = []
       for (const event of events.rows) {
         // A concurrent withdrawal between listing IDs and loading the event may
@@ -201,28 +210,45 @@ export class PostgresChats implements ChatPersistence {
       // All callers use the same ordered pair lock, including reverse requests
       // on another server, so creating a DM concurrently cannot duplicate it.
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [JSON.stringify(users)])
-      const shared = await client.query(`SELECT 1 FROM events e
-        LEFT JOIN event_participations a ON a.event_id = e.id AND a.user_id = $1
-        LEFT JOIN event_participations b ON b.event_id = e.id AND b.user_id = $2
-        WHERE (a.status IN ${active} OR (e.created_by_user_id = $1 AND a.user_id IS NULL))
-          AND (b.status IN ${active} OR (e.created_by_user_id = $2 AND b.user_id IS NULL)) LIMIT 1`, users)
-      if (!shared.rowCount) throw new HttpError(403, 'FORBIDDEN', 'You must share an event to start a direct message.')
-      const existing = await client.query<{ id: string }>(`SELECT c.id::text FROM conversations c
+      const existing = await client.query<{ id: string; direct_status: 'pending' | 'accepted' | 'declined'; direct_requested_by_user_id: string }>(`SELECT c.id::text, c.direct_status, c.direct_requested_by_user_id FROM conversations c
         WHERE c.kind = 'direct' AND c.participant_one_user_id = $1 AND c.participant_two_user_id = $2
         ORDER BY c.id LIMIT 1`, users)
       let id = existing.rows[0]?.id
+      if (existing.rows[0]?.direct_status === 'declined') {
+        if (existing.rows[0].direct_requested_by_user_id === this.databaseUser(userId)) {
+          throw new HttpError(403, 'DIRECT_REQUEST_DECLINED', 'This user declined your message request.')
+        }
+        await client.query(`UPDATE conversations SET direct_status = 'pending', direct_requested_by_user_id = $2,
+          direct_decided_by_user_id = NULL WHERE id = $1`, [id, this.databaseUser(userId)])
+      }
       if (!id) {
-        const inserted = await client.query<{ id: string }>(`INSERT INTO conversations(kind, participant_one_user_id, participant_two_user_id)
-          VALUES ('direct', $1, $2) RETURNING id::text`, users)
+        const inserted = await client.query<{ id: string }>(`INSERT INTO conversations(kind, participant_one_user_id, participant_two_user_id, direct_status, direct_requested_by_user_id)
+          VALUES ('direct', $1, $2, 'pending', $3) RETURNING id::text`, [...users, this.databaseUser(userId)])
         id = inserted.rows[0].id
       }
       return this.describe(client, await this.load(client, `direct-${id}`, userId))
     })
   }
 
+  async respondToDirectRequest(id: string, userId: string, action: 'accept' | 'decline') {
+    if (action !== 'accept' && action !== 'decline') throw new HttpError(400, 'INVALID_INPUT', 'Choose accept or decline.')
+    return this.transaction(async (client) => {
+      const conversation = await this.load(client, id, userId)
+      if (conversation.kind !== 'direct' || conversation.directStatus !== 'pending') throw new HttpError(409, 'REQUEST_NOT_PENDING', 'This message request is no longer pending.')
+      if (conversation.directRequestedByUserId === userId) throw new HttpError(403, 'FORBIDDEN', 'Only the recipient can respond to this message request.')
+      const status = action === 'accept' ? 'accepted' : 'declined'
+      const updatedResult = await client.query(`UPDATE conversations SET direct_status = $2, direct_decided_by_user_id = $3 WHERE id = $1 AND direct_status = 'pending'`,
+        [conversation.databaseId, status, this.databaseUser(userId)])
+      if (!updatedResult.rowCount) throw new HttpError(409, 'REQUEST_NOT_PENDING', 'This message request has already been answered.')
+      const updated = await this.load(client, id, userId)
+      return { conversation: await this.describe(client, updated), recipients: conversation.members.map((member) => member.userId) }
+    })
+  }
+
   async send(id: string, userId: string, body: unknown) {
     return this.transaction(async (client) => {
       const conversation = await this.load(client, id, userId, true)
+      if (conversation.kind === 'direct' && conversation.directStatus !== 'accepted') throw new HttpError(403, 'DIRECT_REQUEST_PENDING', 'Accept this message request before sending messages.')
       const text = requiredText(body, 'body', 2000)
       const sender = this.databaseUser(userId)
       const saved = await client.query<{ id: string; created_at: Date }>(
@@ -241,6 +267,27 @@ export class PostgresChats implements ChatPersistence {
         await client.query("SELECT pg_notify('event_notifications', 'changed')")
       }
       return { message, recipients }
+    })
+  }
+
+  async deleteMessage(id: string, userId: string, messageId: string) {
+    if (!/^[1-9]\d{0,18}$/.test(messageId) || BigInt(messageId) > 9223372036854775807n) {
+      throw new HttpError(400, 'INVALID_INPUT', 'Invalid message ID.')
+    }
+    return this.transaction(async (client) => {
+      const conversation = await this.load(client, id, userId)
+      const deleted = await client.query(`DELETE FROM messages
+        WHERE id = $1 AND conversation_id = $2 AND sender_user_id = $3 RETURNING id`,
+      [messageId, conversation.databaseId, this.databaseUser(userId)])
+      if (!deleted.rowCount) {
+        const existing = await client.query<{ sender_user_id: string }>(
+          'SELECT sender_user_id FROM messages WHERE id = $1 AND conversation_id = $2',
+          [messageId, conversation.databaseId],
+        )
+        if (!existing.rowCount) throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found.')
+        throw new HttpError(403, 'FORBIDDEN', 'You can only delete your own messages.')
+      }
+      return conversation.members.map((member) => this.databaseUser(member.userId))
     })
   }
 

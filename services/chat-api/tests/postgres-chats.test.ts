@@ -36,7 +36,7 @@ describe('PostgreSQL chat persistence', { skip: !process.env.TEST_DATABASE_URL, 
     url.pathname = `/${name}`
     databaseUrl = url.toString()
     database = new pg.Pool({ connectionString: databaseUrl })
-for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql', '003_realtime_event_notifications.sql', '004_consolidate_schema.sql', '005_chat_message_notifications.sql', '006_demo_image_object_keys.sql']) {
+    for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql', '003_realtime_event_notifications.sql', '004_consolidate_schema.sql', '005_chat_message_notifications.sql', '006_demo_image_object_keys.sql', '007_direct_message_requests.sql']) {
       await database.query(await readFile(new URL(`../../../database/migrations/${migration}`, import.meta.url), 'utf8'))
     }
   })
@@ -151,6 +151,8 @@ for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql
     const saved = await database.query('SELECT body FROM messages WHERE id = $1', [sent.data.id])
     assert.equal(saved.rows[0].body, sent.data.body)
     const dm: ConversationDetail = await api('/conversations/direct', 'cathy', 'POST', { userId: 'alex' }, 201)
+    assert.equal(dm.directStatus, 'pending')
+    await api(`/conversations/${dm.id}/request`, 'alex', 'PATCH', { action: 'accept' }, 200)
     const directMessage: ConversationMessage = await api(`/conversations/${dm.id}/messages`, 'alex', 'POST', { body: 'A durable direct reply' }, 201)
 
     await stopServer()
@@ -194,12 +196,13 @@ for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql
     const replies: ConversationDetail[] = await Promise.all(Array.from({ length: 10 }, (_, index) =>
       api('/conversations/direct', index % 2 ? 'alex' : 'cathy', 'POST', { userId: index % 2 ? 'cathy' : 'alex' }, 201)))
     assert.equal(new Set(replies.map((reply) => reply.id)).size, 1)
+    assert.ok(replies.every((reply) => reply.directStatus === 'pending'))
     assert.equal((await database.query("SELECT COUNT(*)::int AS count FROM conversations WHERE kind = 'direct'")).rows[0].count, 1)
     assert.deepEqual((await database.query<{ participant_one_user_id: string; participant_two_user_id: string }>(
       "SELECT participant_one_user_id, participant_two_user_id FROM conversations WHERE kind = 'direct'")).rows,
     [{ participant_one_user_id: 'demo-alex', participant_two_user_id: 'demo-cathy' }])
     await api('/conversations/direct', 'cathy', 'POST', { userId: 'cathy' }, 400)
-    await api('/conversations/direct', 'cathy', 'POST', { userId: 'nadia' }, 403)
+    assert.equal((await api('/conversations/direct', 'cathy', 'POST', { userId: 'nadia' }, 201)).directStatus, 'pending')
   })
 
   test('history pagination is stable across tied timestamps and rejects cross-conversation cursors', async () => {
@@ -250,6 +253,7 @@ for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql
     const eventChat = await group()
     await api(`/conversations/${eventChat.id}/messages`, 'cathy', 'POST', { body: 'Keep event history' }, 201)
     const direct = await api('/conversations/direct', 'cathy', 'POST', { userId: 'alex' }, 201)
+    await api(`/conversations/${direct.id}/request`, 'alex', 'PATCH', { action: 'accept' }, 200)
     await api(`/conversations/${direct.id}/messages`, 'alex', 'POST', { body: 'Keep direct history' }, 201)
 
     await assert.rejects(

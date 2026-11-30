@@ -76,8 +76,8 @@ WHERE event.title IN ('Lanterns & Late Bites', 'Saturday Flower Market & Coffee'
 ON CONFLICT (event_id) WHERE kind = 'event' DO NOTHING;
 
 -- A small direct conversation for testing profile-to-chat navigation.
-INSERT INTO conversations (kind, participant_one_user_id, participant_two_user_id)
-SELECT 'direct', 'demo-cathy', 'demo-mina'
+INSERT INTO conversations (kind, participant_one_user_id, participant_two_user_id, direct_status, direct_requested_by_user_id)
+SELECT 'direct', 'demo-cathy', 'demo-mina', 'accepted', 'demo-cathy'
 WHERE NOT EXISTS (
   SELECT 1 FROM conversations
   WHERE kind = 'direct'

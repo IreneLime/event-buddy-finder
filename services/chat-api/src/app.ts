@@ -66,6 +66,11 @@ export function createChatServer(options: ServerOptions = {}) {
     }
     return message
   }
+  const deleteMessage = async (id: string, sender: string, messageId: string) => {
+    if (options.chats) return options.chats.deleteMessage(id, sender, messageId)
+    await access.conversation(id, sender)
+    return service.deleteMessage(id, sender, messageId)
+  }
 
   app.use(cors({ origin }))
   app.use(express.json({ limit: '16kb' }))
@@ -105,18 +110,31 @@ export function createChatServer(options: ServerOptions = {}) {
     const message = await sendMessage(request.params.id, response.locals.userId, request.body?.body)
     response.status(201).json(message)
   })
+  app.delete('/conversations/:id/messages/:messageId', async (request, response) => {
+    const recipients = await deleteMessage(request.params.id, response.locals.userId, request.params.messageId)
+    const update = { conversationId: request.params.id, messageId: request.params.messageId }
+    for (const userId of recipients) io.to(room(userId)).emit('message:deleted', update)
+    changed(recipients)
+    response.sendStatus(204)
+  })
   app.post('/conversations/direct', async (request, response) => {
     const target = request.body?.userId
     if (typeof target !== 'string' || !target.trim()) throw new HttpError(400, 'INVALID_INPUT', 'Choose another user to message.')
     await access.user(target)
     let conversation
     if (options.chats) conversation = await options.chats.direct(response.locals.userId, target)
-    else {
-      await access.canStartDirect(response.locals.userId, target)
-      conversation = service.direct(response.locals.userId, target)
-    }
+    else conversation = service.direct(response.locals.userId, target)
     changed(conversation.members.map((member) => member.userId))
     response.status(201).json(conversation)
+  })
+  app.patch('/conversations/:id/request', async (request, response) => {
+    const action = request.body?.action
+    if (action !== 'accept' && action !== 'decline') throw new HttpError(400, 'INVALID_INPUT', 'Choose accept or decline.')
+    let result
+    if (options.chats) result = await options.chats.respondToDirectRequest(request.params.id, response.locals.userId, action)
+    else result = service.respondToDirectRequest(request.params.id, response.locals.userId, action)
+    changed(result.recipients)
+    response.json(result.conversation)
   })
   app.delete('/DeleteGroupChat/:id', (request, response) => {
     if (options.eventMembership) throw new HttpError(409, 'USE_EVENTS_API', 'Manage the event through the events API; its chat follows the event.')

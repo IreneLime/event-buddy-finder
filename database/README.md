@@ -14,6 +14,8 @@ psql "$DATABASE_URL" -f database/migrations/002_event_city_and_notes.sql
 psql "$DATABASE_URL" -f database/migrations/003_realtime_event_notifications.sql
 psql "$DATABASE_URL" -f database/migrations/004_consolidate_schema.sql
 psql "$DATABASE_URL" -f database/migrations/005_chat_message_notifications.sql
+psql "$DATABASE_URL" -f database/migrations/006_demo_image_object_keys.sql
+psql "$DATABASE_URL" -f database/migrations/007_direct_message_requests.sql
 pnpm --filter @event-buddy/database db:generate
 pnpm --filter @event-buddy/database db:seed
 ```
@@ -41,6 +43,7 @@ The typed seed uses placeholder Firebase UIDs such as `demo-cathy`; it does not 
 - An event has an individual creator, category names, and an optional image object key. Group-owned events and group profiles are outside the initial scope.
 - `event_participations` has at most one row per user and event, with a status of `interested`, `pending_approval`, `going`, `declined`, or `withdrawn`. Attendees can mark themselves interested or going without organizer approval; event cancellation is tracked separately.
 - Event-chat access is derived from the event creator and eligible RSVP status. Direct conversations store exactly two distinct participants in canonical order. Messages persist in PostgreSQL and refer to a conversation and sender; the backend enforces current access on every read and send.
+- Direct messages started from a profile create a pending request. The recipient must accept before either user can exchange messages; existing direct conversations remain accepted.
 - Message-sender and direct-chat participant foreign keys restrict hard deletion of users referenced by chat history. Account deactivation/anonymization is the intended future removal path; account deletion is not currently implemented.
 - Event-chat sends and RSVP upserts use the same transaction-scoped advisory lock keyed by event ID. This serializes a send with withdrawal, including a creator's first explicit withdrawal when no RSVP row exists yet.
 - Event updates and cancellations insert persistent inbox notifications for affected interested, pending, or going participants. `published_at` tracks delivery to connected users; the Socket.IO worker can retry unclaimed notifications after a restart.

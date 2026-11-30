@@ -35,8 +35,8 @@ export interface EventSummary {
   /** City used to filter and group event discovery results. */
   city?: string
   address?: string
-  latitude?: number
-  longitude?: number
+  latitude?: number | null
+  longitude?: number | null
   categoryNames: string[]
   imageUrl?: string
   priceAmount?: number
@@ -217,6 +217,8 @@ export interface ConversationSummary {
   memberCount: number
   lastMessage?: ConversationMessage
   createdAt: string
+  directStatus?: 'pending' | 'accepted' | 'declined'
+  directRequestedByUserId?: string
 }
 
 export interface MessagePage {
@@ -247,6 +249,7 @@ export type ChatResult<T> = { ok: true; data: T } | { ok: false; error: ApiError
 // Shared by Socket.IO server and client. Authentication travels in handshake.auth.
 export interface ChatServerEvents {
   'message:created': (message: ConversationMessage) => void
+  'message:deleted': (message: { conversationId: string; messageId: string }) => void
   'conversations:changed': () => void
   'notification:created': (notification: NotificationItem) => void
   'notifications:changed': () => void

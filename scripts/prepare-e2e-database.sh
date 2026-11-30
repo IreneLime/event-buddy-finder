@@ -20,7 +20,7 @@ psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_s
 psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_event_city_and_notes.sql
 psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_realtime_event_notifications.sql
 
-# PR #15 adds this migration; run it when testing the consolidated branch.
+# Apply the current consolidated schema when preparing a fresh test database.
 if [ -f database/migrations/004_consolidate_schema.sql ]; then
   psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/004_consolidate_schema.sql
 fi
@@ -29,6 +29,9 @@ if [ -f database/migrations/005_chat_message_notifications.sql ]; then
 fi
 if [ -f database/migrations/006_demo_image_object_keys.sql ]; then
   psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/006_demo_image_object_keys.sql
+fi
+if [ -f database/migrations/007_direct_message_requests.sql ]; then
+  psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/007_direct_message_requests.sql
 fi
 
 psql "$E2E_DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seeds/001_demo_data.sql
