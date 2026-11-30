@@ -126,9 +126,29 @@ test('two verified users discover, join, chat about, and cancel an event', async
     await host.page.locator('form select').nth(0).selectOption({ label: 'Community' })
     await host.page.locator('form select').nth(1).selectOption({ label: 'Toronto' })
     await host.page.getByPlaceholder('Place or venue name').fill('Trinity Bellwoods Park')
-    await host.page.getByPlaceholder('Street address or useful directions').fill('Meet at the south entrance')
+    // Keep this flow deterministic while still exercising address selection
+    // and persisting the chosen coordinates to the event API.
+    await host.page.route('https://photon.komoot.io/api/**', (route) => route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ features: [{
+        geometry: { coordinates: [-79.4142, 43.6474] },
+        properties: { name: 'Trinity Bellwoods Park', street: 'Queen Street West', city: 'Toronto', state: 'Ontario', postcode: 'M6J 1H2', country: 'Canada' },
+      }] }),
+    }))
+    const address = host.page.getByRole('combobox', { name: 'Search for an event address' })
+    await address.fill('Trinity Bellwoods Park')
+    await host.page.getByRole('option', { name: /Trinity Bellwoods Park/ }).click()
+    await expect(address).toHaveValue('Queen Street West, Toronto, Ontario, M6J 1H2, Canada')
     await host.page.getByPlaceholder('Help people know what to expect…').fill('Bring comfortable shoes and a water bottle.')
+    const createdEventResponse = host.page.waitForResponse((response) => {
+      const url = new URL(response.url())
+      return url.port === '4101' && url.pathname === '/events' && response.request().method() === 'POST'
+    })
     await host.page.getByRole('button', { name: 'Post event' }).click()
+    const createdEvent = await (await createdEventResponse).json()
+    expect(createdEvent.latitude).toBe(43.6474)
+    expect(createdEvent.longitude).toBe(-79.4142)
     await expect(host.page.getByRole('heading', { name: eventTitle })).toBeVisible()
 
     await registerAndCompleteProfile(attendee.page, request, `attendee-${suffix}@example.test`, `E2E Attendee ${suffix}`)
