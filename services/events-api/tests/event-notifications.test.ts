@@ -258,7 +258,7 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     assert.equal(updated.notes, 'Meet at the side door.')
   })
 
-  test('rejects event creation and start-time updates in the past', async () => {
+  test('rejects past event creation and changed past start times but permits an unchanged past start', async () => {
     const pastStart = new Date(Date.now() - 2 * 60 * 60_000).toISOString()
     const creation = await eventApi('/events', 'POST', {
       title: 'Past event',
@@ -273,6 +273,30 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     const update = await eventApi(`/events/${eventId}`, 'PATCH', { startsAt: pastStart }, 'mina', 400)
     assert.equal(update.error, 'Validation failed')
     assert.deepEqual(update.details.fieldErrors.startsAt, ['startsAt must be in the future'])
+
+    await database.query(
+      'UPDATE events SET starts_at = $1, ends_at = $2 WHERE id = $3',
+      [pastStart, new Date(Date.now() - 60 * 60_000).toISOString(), eventId],
+    )
+    const unchanged = await eventApi(
+      `/events/${eventId}`,
+      'PATCH',
+      { title: 'Past event title corrected', startsAt: pastStart },
+      'mina',
+    )
+    assert.equal(unchanged.title, 'Past event title corrected')
+    assert.equal(unchanged.startsAt, pastStart)
+
+    const differentPastStart = new Date(Date.now() - 3 * 60 * 60_000).toISOString()
+    const changed = await eventApi(
+      `/events/${eventId}`,
+      'PATCH',
+      { startsAt: differentPastStart },
+      'mina',
+      400,
+    )
+    assert.equal(changed.error, 'Validation failed')
+    assert.deepEqual(changed.details.fieldErrors.startsAt, ['startsAt must be in the future'])
   })
 
   test('rejects participation after the event ends but allows it while the event is ongoing', async () => {

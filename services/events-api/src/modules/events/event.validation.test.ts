@@ -33,14 +33,12 @@ describe('event lifecycle validation', () => {
     assert.equal(result.success, true)
   })
 
-  it('rejects an update that explicitly moves startsAt into the past', () => {
+  it('defers a well-formed past startsAt update until it can be compared with the stored event', () => {
     const result = updateEventBodySchema.safeParse({
       startsAt: new Date(Date.now() - 60_000).toISOString(),
     })
 
-    assert.equal(result.success, false)
-    assert.ok(result.error.issues.some((issue) =>
-      issue.path[0] === 'startsAt' && issue.message === 'startsAt must be in the future'))
+    assert.equal(result.success, true)
   })
 
   it('allows an update that does not change startsAt', () => {
