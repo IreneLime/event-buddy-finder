@@ -15,12 +15,15 @@ chat and user APIs described below.
 ## Connect the APIs
 
 1. Copy the repository-root `.env.example` to `.env`. Fill in the Firebase Web values and place the Firebase Admin JSON at the ignored root path configured by `GOOGLE_APPLICATION_CREDENTIALS`. Enable email/password sign-in in the Firebase project. All apps and services load this root configuration.
-2. Apply PostgreSQL migrations 001–004 in order, then load the database-backed demo:
+2. Apply all PostgreSQL migrations in order, then load the database-backed demo:
    ```sh
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schema.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_event_city_and_notes.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_realtime_event_notifications.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/004_consolidate_schema.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/005_chat_message_notifications.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/006_demo_image_object_keys.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/007_direct_message_requests.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seeds/001_demo_data.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seeds/002_explore_demo.sql
    ```
@@ -30,7 +33,7 @@ chat and user APIs described below.
 5. For Firebase-backed chat, start `CHAT_DEV_MODE=false pnpm dev:chat` with the same `DATABASE_URL`, `WEB_ORIGIN`, and `AUTH_API_URL` pointing to your running auth service. For the seeded local demo identities, use `CHAT_DEV_MODE=true pnpm dev:chat`; this bypass is for development only. `VITE_CHAT_API_URL` points the browser at chat-api. Open `/chats` or `/notifications` after setting up a profile.
 6. Set `VITE_EVENTS_API_URL` in the root `.env` and restart the web app to browse the PostgreSQL-seeded events. Public profiles use the seeded rows when the users API is running. Clear `VITE_EVENTS_API_URL` to return to the frontend-only fixtures.
 
-Photos upload after the profile or event is saved. If the upload fails, retry from the same form. Public views load signed image URLs and fall back to initials or event artwork when a photo is unavailable. Chat access follows event RSVPs. Notifications, messages, and direct conversations persist in PostgreSQL across chat service restarts.
+Photos upload after the profile or event is saved. If the upload fails, retry from the same form. Public views load signed image URLs and fall back to initials or event artwork when a photo is unavailable. Event chat access follows event RSVPs; profile DMs begin as requests that the recipient must accept. Notifications, messages, and direct conversations persist in PostgreSQL across chat service restarts.
 
 UI code lives in `src/pages/` and `src/components/`. The API clients are in `src/lib/backend-api.ts`.
 

@@ -78,9 +78,12 @@ The composite key allows one current RSVP per user/event. The database check ret
 | `kind` | `TEXT` | `event` or `direct`, shape-checked |
 | `event_id` | `BIGINT` | Nullable FK → `events.id`; at most one event chat per event |
 | `participant_one_user_id`, `participant_two_user_id` | `TEXT` | Nullable FKs → `app_users.firebase_uid`; used for direct chats, ordered and distinct |
+| `direct_status` | `TEXT` | `accepted` for existing chats, or `pending`/`accepted`/`declined` for message requests |
+| `direct_requested_by_user_id` | `TEXT` | Direct-message requester; FK → `app_users.firebase_uid` |
+| `direct_decided_by_user_id` | `TEXT` | Recipient who accepted or declined; nullable FK → `app_users.firebase_uid` |
 | `created_at` | `TIMESTAMPTZ` | Creation timestamp |
 
-For event chats, membership is derived from the event creator and eligible RSVP. Direct conversations store exactly two users in canonical order, with a unique index preventing a duplicate pair. Participant foreign keys use `ON DELETE RESTRICT` so hard-deleting a profile cannot cascade through a direct conversation and erase its history.
+For event chats, membership is derived from the event creator and eligible RSVP. Direct conversations store exactly two users in canonical order, with a unique index preventing a duplicate pair. New direct chats start as message requests; only the recipient can accept or decline, and sending is enabled only after acceptance. Existing conversations stay accepted. Participant and request foreign keys use `ON DELETE RESTRICT` so hard-deleting a profile cannot cascade through a direct conversation and erase its history.
 
 ### `messages`
 

@@ -15,6 +15,9 @@ export interface ConversationRecord {
   ownerUserId: string
   memberIds: Set<string>
   createdAt: string
+  directStatus?: 'pending' | 'accepted' | 'declined'
+  directRequestedByUserId?: string
+  directDecidedByUserId?: string
 }
 
 // In-memory fixtures for isolated tests and standalone demos. Normal startup

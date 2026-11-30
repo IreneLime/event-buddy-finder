@@ -91,7 +91,7 @@ async function logIn(id: string) {
 
 function senderOf(body: string) {
   const bubble = within(screen.getByRole('log', { name: 'Conversation messages' })).getByText(body)
-  return within(bubble.parentElement!).getByText(/ · /).textContent
+  return within(bubble.closest('article')!).getByText(/ · /).textContent
 }
 
 async function waitForMessage(body: string) {

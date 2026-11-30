@@ -23,7 +23,7 @@ export function createDemoStore() {
     store.messages.set(conversationId, [])
   }
   store.messages.set('chat-night-market', [{ id: 'welcome-night-market', conversationId: 'chat-night-market', senderUserId: 'mina', senderDisplayName: 'Mina Park', body: 'Hey everyone! I’ll be by the main entrance. What would you like to try?', createdAt: '2026-11-10T18:01:00Z' }])
-  store.conversations.set('mina-dm', { id: 'mina-dm', kind: 'direct', title: 'Direct message', ownerUserId: 'cathy', memberIds: new Set(['cathy', 'mina']), createdAt: '2026-11-10T18:02:00Z' })
+  store.conversations.set('mina-dm', { id: 'mina-dm', kind: 'direct', title: 'Direct message', ownerUserId: 'cathy', memberIds: new Set(['cathy', 'mina']), createdAt: '2026-11-10T18:02:00Z', directStatus: 'accepted', directRequestedByUserId: 'cathy' })
   store.messages.set('mina-dm', [{ id: 'welcome-mina', conversationId: 'mina-dm', senderUserId: 'mina', senderDisplayName: 'Mina Park', body: 'See you at the market!', createdAt: '2026-11-10T18:03:00Z' }])
   return store
 }

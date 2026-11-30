@@ -36,6 +36,9 @@ psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/001_initial_schem
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/002_event_city_and_notes.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/003_realtime_event_notifications.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/004_consolidate_schema.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/005_chat_message_notifications.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/006_demo_image_object_keys.sql
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/migrations/007_direct_message_requests.sql
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/seeds/001_demo_data.sql
 pnpm --filter @event-buddy/database db:generate
 pnpm install
