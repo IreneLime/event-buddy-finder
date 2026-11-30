@@ -299,7 +299,7 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     assert.deepEqual(changed.details.fieldErrors.startsAt, ['startsAt must be in the future'])
   })
 
-  test('rejects participation after the event ends but allows it while the event is ongoing', async () => {
+  test('uses endsAt or startsAt as the participation cutoff while still allowing withdrawal', async () => {
     await database.query(
       'UPDATE events SET starts_at = $1, ends_at = $2 WHERE id = $3',
       [
@@ -328,5 +328,46 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
       'cathy',
     )
     assert.equal(ongoing.viewerParticipation, 'going')
+
+    await database.query(
+      'UPDATE events SET starts_at = $1, ends_at = NULL WHERE id = $2',
+      [new Date(Date.now() + 60 * 60_000), eventId],
+    )
+    await database.query(
+      "DELETE FROM event_participations WHERE event_id = $1 AND user_id = 'demo-cathy'",
+      [eventId],
+    )
+    const beforeStart = await eventApi(
+      `/events/${eventId}/participation`,
+      'PUT',
+      { status: 'going' },
+      'cathy',
+    )
+    assert.equal(beforeStart.viewerParticipation, 'going')
+
+    await database.query(
+      'UPDATE events SET starts_at = $1 WHERE id = $2',
+      [new Date(Date.now() - 60 * 60_000), eventId],
+    )
+    await database.query(
+      "DELETE FROM event_participations WHERE event_id = $1 AND user_id = 'demo-cathy'",
+      [eventId],
+    )
+    const afterStart = await eventApi(
+      `/events/${eventId}/participation`,
+      'PUT',
+      { status: 'going' },
+      'cathy',
+      400,
+    )
+    assert.equal(afterStart.error, 'Cannot change participation on an ended event')
+
+    const withdrawal = await eventApi(
+      `/events/${eventId}/participation`,
+      'PUT',
+      { status: 'withdrawn' },
+      'alex',
+    )
+    assert.equal(withdrawal.viewerParticipation, 'withdrawn')
   })
 })

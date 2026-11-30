@@ -23,17 +23,19 @@ export async function setParticipation(
   if (event.status === 'cancelled') {
     throw new ApiError(400, 'Cannot change participation on a cancelled event')
   }
-  if (event.ends_at && event.ends_at.getTime() <= Date.now()) {
-    throw new ApiError(400, 'Cannot change participation on an ended event')
-  }
 
   const userExists = await eventRepository.userExists(userId)
   if (!userExists) {
     throw new ApiError(400, 'User profile does not exist')
   }
 
+  const current = await participationRepository.getParticipation(event.id, userId)
+  const participationCutoff = event.ends_at ?? event.starts_at
+  if (participationCutoff.getTime() <= Date.now() && (status !== 'withdrawn' || !current)) {
+    throw new ApiError(400, 'Cannot change participation on an ended event')
+  }
+
   if (status === 'going' && event.capacity !== null) {
-    const current = await participationRepository.getParticipation(event.id, userId)
     if (current?.status !== 'going') {
       const goingCount = await participationRepository.countGoing(event.id)
       if (goingCount >= event.capacity) {
