@@ -31,11 +31,12 @@ export function AppShell() {
   const { pathname } = useLocation()
   const isHomePage = pathname === '/'
   const isChatPage = pathname === '/chats' || pathname.startsWith('/chats/')
-  const isProfilePage = pathname.startsWith('/profile')
-  const { user, signOut, live } = useAuth()
-  const loadProfile = useCallback((signal: AbortSignal) => user && live
-    ? profileApi.get(user.id, signal)
-    : Promise.resolve(undefined), [isProfilePage, live, user?.id])
+  const { user, signOut, live, getToken } = useAuth()
+  const loadProfile = useCallback(async (signal: AbortSignal) => {
+    if (!user || !live) return undefined
+    const token = await getToken()
+    return token ? profileApi.mine(token, signal) : undefined
+  }, [getToken, live, user?.id])
   const profile = useApiResource(loadProfile)
   const navDisplayName = live ? profile.data?.displayName ?? user?.displayName ?? 'Member' : user?.displayName ?? 'Member'
   const { city, setCity } = useExploreCity()
