@@ -8,6 +8,15 @@ importers:
 
   .:
     devDependencies:
+      '@playwright/test':
+        specifier: 1.65.1
+        version: 1.65.1
+      '@types/node':
+        specifier: 24.19.2
+        version: 24.19.2
+      '@types/pg':
+        specifier: 8.23.1
+        version: 8.23.1
       concurrently:
         specifier: ^10.0.7
         version: 10.0.7
@@ -17,6 +26,15 @@ importers:
       firebase-tools:
         specifier: ^15.37.0
         version: 15.37.0(@types/node@24.19.2)(bare-buffer@3.7.3)(supports-color@10.2.2)
+      pg:
+        specifier: 8.23.1
+        version: 8.23.1
+      tsx:
+        specifier: 4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: 7.0.2
+        version: 7.0.2
 
   apps/web:
     dependencies:
