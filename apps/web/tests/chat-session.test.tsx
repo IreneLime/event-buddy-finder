@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createChatServer } from '../../../services/chat-api/src/app'
+import { HttpError } from '../../../services/chat-api/src/errors'
 import { createDemoStore } from '../../../services/chat-api/src/seed'
 import type { ConversationMessage } from '@event-buddy/contracts'
 import type { ChatState } from '../src/state/chat-context'
@@ -148,14 +149,17 @@ describe('chat follows the signed-in account', () => {
   it('shows a failed DM initiation without looping and retries only when requested', async () => {
     mountProfile('nadia')
     await logIn('cathy')
-    const direct = vi.spyOn(session.api, 'direct')
+    const errorMessage = 'The chat service is temporarily unavailable.'
+    const direct = vi.spyOn(server.service, 'direct').mockImplementationOnce(() => {
+      throw new HttpError(503, 'SERVICE_UNAVAILABLE', errorMessage)
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Message Nadia' }))
-    await screen.findByText('You must share an event to start a direct message.')
-    expect(direct).toHaveBeenCalledTimes(1)
-    server.service.participate('night-market', 'nadia', 'interested')
+    expect((await screen.findByRole('alert')).textContent).toBe(errorMessage)
+    expect(direct).toHaveBeenCalledExactlyOnceWith('cathy', 'nadia')
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await screen.findByRole('textbox', { name: 'Write a message' })
+    await screen.findByRole('heading', { name: 'Message request sent' })
     expect(direct).toHaveBeenCalledTimes(2)
+    expect(direct).toHaveBeenNthCalledWith(2, 'cathy', 'nadia')
   })
 
   it('updates and sorts known chat previews without fetching the list or inbox, including duplicate and older deliveries', async () => {
