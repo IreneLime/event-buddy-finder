@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, before, describe, test } from 'node:test'
@@ -39,20 +39,17 @@ describe('rejected event mutations', { skip: !process.env.TEST_DATABASE_URL }, (
     process.env.DATABASE_URL = databaseUrl
     process.env.ALLOW_DEV_AUTH = 'true'
     process.env.NODE_ENV = 'test'
-    delete process.env.FIREBASE_PROJECT_ID
+    process.env.FIREBASE_PROJECT_ID = ''
 
     database = new pg.Pool({ connectionString: databaseUrl })
     const poolModule = await import('../src/db/pool.js')
     poolModule.setPoolForTests(database)
     resetPoolForTests = poolModule.resetPoolForTests
 
-    for (const file of [
-      '001_initial_schema.sql',
-      '002_event_city_and_notes.sql',
-      '003_realtime_event_notifications.sql',
-      '004_consolidate_schema.sql',
-    ]) {
-      await database.query(await readFile(new URL(`../../../database/migrations/${file}`, import.meta.url), 'utf8'))
+    const migrations = new URL('../../../database/migrations/', import.meta.url)
+    const migrationFiles = (await readdir(migrations)).filter((file) => file.endsWith('.sql')).sort()
+    for (const file of migrationFiles) {
+      await database.query(await readFile(new URL(file, migrations), 'utf8'))
     }
     await database.query(await readFile(new URL('../../../database/seeds/001_demo_data.sql', import.meta.url), 'utf8'))
 
