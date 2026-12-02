@@ -188,16 +188,17 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ### Configure and run with Docker
 
-Run these steps from the repository root. Install and start Docker Desktop or Docker Engine with Compose. Install Node.js on the host so the installer can validate the Firebase Admin file.
+Run these steps from the repository root.
 
-1. **Create the local environment file.** On first setup, run `cp .env.example .env`. Open `.env` and fill in the settings below. Keep the completed file and the Admin JSON private.
-2. **Configure Firebase.** Enable Email/Password sign-in and authorize `localhost` in the Firebase project. Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID` from the Firebase web app. Set `GOOGLE_APPLICATION_CREDENTIALS` to the absolute path of a readable Firebase Admin service-account JSON from the same project. Compose mounts the JSON read-only.
-3. **Configure Spaces.** Use a private DigitalOcean Space and a bucket-scoped key with read, write, and delete permissions. Set `SPACES_ENDPOINT` to the bucket's regional endpoint, such as `https://tor1.digitaloceanspaces.com`. Fill in `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. Keep the template's S3 signing settings for the default setup. [Image API settings](services/image-api/README.md)
-4. **Start and initialize.** Run `./install.sh`, then open [http://localhost:5180](http://localhost:5180). The installer builds the app, starts PostgreSQL, applies pending SQL migrations, seeds a fresh database, and waits for the web app and all five APIs to respond. Rerun the same command after pulling updates. Use `./install.sh --stop` to stop the stack and retain its data.
+1. **Install prerequisites.** Start Docker Desktop or Docker Engine with Compose. Install Node.js on the host so the installer can validate the Firebase Admin file.
+2. **Create the local environment file.** On first setup, run `cp .env.example .env`. Open `.env` and fill in the settings below. Keep the completed file and the Admin JSON private.
+3. **Configure Firebase.** Enable Email/Password sign-in and authorize `localhost` in the Firebase project. Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID` from the Firebase web app. Set `GOOGLE_APPLICATION_CREDENTIALS` to the absolute path of a readable Firebase Admin service-account JSON from the same project. Compose mounts the JSON read-only.
+4. **Configure Spaces.** Use a private DigitalOcean Space and a bucket-scoped key with read, write, and delete permissions. Set `SPACES_ENDPOINT` to the bucket's regional endpoint, such as `https://tor1.digitaloceanspaces.com`. Fill in `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. Keep the template's S3 signing settings for the default setup. [Image API settings](services/image-api/README.md)
+5. **Start and initialize.** Run `./install.sh`, then open [http://localhost:5180](http://localhost:5180). The installer builds the app, starts PostgreSQL, applies pending SQL migrations, seeds a fresh database, and waits for the web app and all five APIs to respond. Rerun the same command after pulling updates. Use `./install.sh --stop` to stop the stack and retain its data.
 
 **Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
 
-### Verify the running app
+### Step 6. Verify the running app
 
 Use two independent browser sessions and register two accounts through Firebase. Verify their email addresses and complete their profiles. Seeded profiles populate example listings and history. Account workflows use the Firebase accounts you register.
 
