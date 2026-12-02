@@ -1,6 +1,6 @@
 # Event Buddy Finder
 
-Event Buddy Finder is a web application for discovering events and meeting other attendees in the Greater Toronto Area (GTA). Visitors can browse public listings. Registered users can RSVP, coordinate in event chats, and publish their own events.
+Event Buddy Finder is a social event-discovery platform for people across the Greater Toronto Area who want to explore local events and connect with others who share their interests. Users can browse a shared calendar and discover events by category, location, attendance, and other details. They can track events that interest them, join event-specific group chats, and directly message others with similar plans and interests.
 
 ## Team Information
 
@@ -15,19 +15,38 @@ Event Buddy Finder is a web application for discovering events and meeting other
 
 ## Motivation
 
-People often discover an event before they know anyone who plans to attend. Friends may be unavailable or have different interests, and attending an unfamiliar activity alone can be a barrier. The project gives attendees a way to connect through the listing and organizers a place to answer questions and share updates.
+The team chose this project after identifying a gap between discovering events and finding people with similar interests to attend them with. We wanted to explore how a centralized platform could connect these activities and make attending unfamiliar events feel more approachable.
 
-A guest can check a pottery workshop's date and location before registering, then join its chat to arrange where to meet. If an organizer moves the meeting point for a neighbourhood walk, attendees can retrieve the update from their inbox even if they missed the live alert.
+### Problem
+
+Many people who want to explore local events may not want to attend alone, may have friends who do not share the same interests, or may feel uncertain about trying an unfamiliar activity. Interest in an event usually forms at the moment of discovery, yet there is no direct way at that moment to find others who plan to attend.
+
+### Target Users
+
+- **Attendees:** Greater Toronto Area residents who want to try local events but prefer not to attend alone.
+- **Organizers:** Individual users who post and manage event listings.
+
+### Limitations of Existing Approaches
+
+Eventbrite primarily supports event discovery and ticketing, while Bumble For Friends focuses on forming social connections. Neither platform is centered on the combined workflow of discovering a public event and immediately finding and coordinating with other prospective attendees.
+
+![Existing approaches and their gaps](images/existing-approaches.png)
+
+*Figure 1: Comparison of Existing Approaches*
+
+### Why It Is Worth Solving
+
+Event Buddy Finder addresses this gap by bringing event discovery, communication, and companion finding into one centralized platform, where users can join an event's group chat or directly message others interested in attending, creating a clearer path from interest to conversation, planning, and attendance while reducing the social pressure of joining an unfamiliar activity alone. Organizers also gain a direct way to answer questions, share updates, and understand attendee interests, helping them build stronger communities around recurring activities.
 
 ## Objectives
 
-- Support public event discovery through searchable cards, a calendar, and a map.
-- Let organizers manage their own listings and attendees manage their own RSVPs.
-- Support attendee coordination through real-time event chats, direct messages, and a persistent notification inbox.
+Event Buddy Finder was developed with three main objectives:
 
-The initial project scope focuses on individual organizers and attendee coordination. Group-managed events, waitlists, automated matching, recommendations, and payments are outside that scope.
+1. Provide an end-to-end workflow in which users can discover events, mark themselves Interested or Going, and connect with prospective attendees through event group chats and direct messages.
+2. Protect user and event data through Firebase authentication, profile privacy, event ownership checks, and participation-based access control.
+3. Integrate a React frontend, Express services, PostgreSQL, Socket.IO, and private DigitalOcean Spaces storage into a persistent and reproducible system.
 
-The end-to-end objective was a two-account workflow. An organizer publishes an event with a cover image. An attendee finds it, marks interest, and exchanges messages with the organizer. An event change or cancellation then reaches the attendee as both a live and a saved alert. This workflow exercises the course requirements for TypeScript, server-side authorization, relational data, cloud file storage, and real-time communication.
+Successful implementation means that two or more users can complete this workflow across separate sessions while event data, RSVPs, messages, notifications, and image references remain consistent.
 
 ## Technical Stack and Architecture
 
@@ -280,9 +299,11 @@ Implemented Firebase identity verification, user profiles, and the Spaces image 
 
 ## Lessons Learned and Concluding Remarks
 
-- **Shared data needs a shared permission rule.** The Events and Chat APIs use the same PostgreSQL RSVP records. The team added a transaction lock around sends and RSVP changes after finding that membership can change while a message is being sent. The regression tests exercise withdrawal on a connected socket and verify that previously saved messages remain available to eligible readers. [Chat integration](https://github.com/IreneLime/event-buddy-finder/pull/24)
-- **Object storage and PostgreSQL have separate failure modes.** The image API validates the upload, prepares its signed URL, and updates the database reference before deleting the old object. If URL signing or the database update fails after upload, it attempts to remove the new object. The live round trip checks byte integrity and object cleanup, and a service test checks the signing-failure path. [Image API](services/image-api/README.md) · [Live verification](docs/spaces-roundtrip-verification.md)
-- **Different tests answer different questions.** Firebase emulation makes the two-account browser flow repeatable. A separate restart test checks durability, and a credentialed check verifies that real Firebase authentication and Spaces work together. These checks support the project's stated scope of event discovery and attendee coordination on a single local stack.
+Through this project, the team learned how an idea becomes an integrated web application by defining requirements and scope, translating them into Express APIs and database relationships, implementing frontend and backend components, and verifying workflows.
+
+The team also identified improvements for future projects. Integration and testing should occur in smaller, more frequent steps. For example, design or database schema changes introduced during development can affect already-implemented APIs, services, and frontend components. Regular design reviews and early end-to-end testing would help the team identify these effects sooner.
+
+Future work could include deploying the application, migrating PostgreSQL to a managed cloud database, and expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
 
 ## Video Demo
 
