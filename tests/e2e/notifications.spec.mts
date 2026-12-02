@@ -5,6 +5,11 @@ test('event updates and cancellation reach the browser and saved inbox/read stat
   const { cathy, mina } = accounts
   await join(cathy, event, 'Interested')
   await join(mina, event, 'Going')
+  // The demo users are shared with the chat tests, which can leave unread message alerts.
+  const resetInbox = await request.patch(`${chatOrigin}/me/notifications/read-all`, {
+    headers: { 'x-demo-user-id': 'cathy' },
+  })
+  expect(resetInbox.status()).toBe(204)
   await cathy.goto('/notifications')
   await expect(cathy.getByText('0 unread · Live updates connected')).toBeVisible()
   const updated = await request.patch(`${eventsOrigin}/events/${event.id}`, {

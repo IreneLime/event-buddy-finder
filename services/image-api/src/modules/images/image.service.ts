@@ -42,7 +42,12 @@ async function upload(
     contentType: image.contentType,
     cacheControl: 'private, max-age=3600',
   })
-  return { key, imageUrl: await storage.createDownloadUrl(key) }
+  try {
+    return { key, imageUrl: await storage.createDownloadUrl(key) }
+  } catch (error) {
+    await deleteWithoutFailing(storage, key)
+    throw error
+  }
 }
 
 export async function uploadProfileImage(

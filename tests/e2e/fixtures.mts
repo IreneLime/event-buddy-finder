@@ -21,8 +21,7 @@ export const test = base.extend<{ accounts: Accounts; database: pg.Pool; event: 
         const page = await context.newPage()
         page.on('pageerror', (error) => errors.push(error.message))
         await page.goto('/login')
-        await page.getByPlaceholder('you@example.test').fill(`${id}@example.test`)
-        await page.getByPlaceholder('Demo account password').fill('demo1234')
+        await page.getByRole('button', { name: new RegExp(`${id}@example\\.test`) }).click()
         await page.getByRole('button', { name: 'Sign in', exact: true }).click()
         await expect(page).toHaveURL(/\/events$/)
         pages.push(page)
@@ -65,7 +64,7 @@ export async function join(page: Page, event: Event, status: 'Interested' | 'Goi
 }
 
 export async function connected(page: Page) {
-  await expect(page.getByLabel('Chat connection: connected').first()).toBeVisible()
+  await expect(page.getByPlaceholder('Write a message…', { exact: true })).toBeVisible()
 }
 
 export async function send(page: Page, body: string) {

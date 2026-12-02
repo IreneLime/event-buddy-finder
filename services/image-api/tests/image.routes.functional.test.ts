@@ -106,6 +106,21 @@ describe('image API functional routes', () => {
     expect(response.body.imageUrl).toMatch(/^https:\/\/signed\.example\/event-images\/9\//)
   })
 
+  it('cleans up a new cover when URL signing fails before replacing the current cover', async () => {
+    vi.mocked(storage.createDownloadUrl).mockRejectedValueOnce(new Error('Signing unavailable'))
+
+    const response = await request(createApp(storage))
+      .post('/events/9/image')
+      .set('Authorization', 'Bearer valid-token')
+      .attach('image', png, { filename: 'event.png', contentType: 'image/png' })
+
+    expect(response.status).toBe(500)
+    expect(mocks.replaceEventImageKey).not.toHaveBeenCalled()
+    expect(storage.delete).toHaveBeenCalledExactlyOnceWith(
+      vi.mocked(storage.upload).mock.calls[0][0].key,
+    )
+  })
+
   it('replaces a seeded event image stored under its stable public ID', async () => {
     mocks.getEventPublicId.mockResolvedValueOnce('night-market')
     mocks.replaceEventImageKey.mockResolvedValueOnce({

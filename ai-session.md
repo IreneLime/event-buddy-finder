@@ -1,56 +1,48 @@
 # AI Interaction Record
 
-This file documents representative AI interactions that meaningfully influenced Event Buddy Finder. Select two to four substantive examples that demonstrate the team’s judgment, evaluation, adaptation, and technical verification. Do not use trivial wording or formatting interactions merely to fill this file.
+These three interactions summarize AI assistance recorded in the [earlier integration notes](https://github.com/IreneLime/event-buddy-finder/blob/6debd79/ai-session.md) and the team’s subsequent verification.
 
-Replace every TODO before submission. Prompts and responses may be copied, trimmed, or summarized when long, but preserve the technical substance needed to understand the team’s evaluation.
-
-## TODO: Session 1 title
+## Frontend and API integration review
 
 ### Prompt
 
-TODO: Copy the meaningful prompt or provide a faithful, clearly identified summary.
+Review and exercise the connected user journey, including sign-in, event browsing, event details, chat, event creation, and cancellation.
 
 ### AI Response
 
-TODO: Copy, trim, or summarize the response. Preserve any important recommendation, assumption, mistake, or limitation discussed below.
+The review identified an optional end-time regression. Changing the start date could submit an unintended end time. It proposed a test that exercises the event form as a user would.
 
 ### What Our Team Did With It
 
-- **Useful:** TODO: State what was useful and why.
-- **Limitations or errors:** TODO: Identify what was incorrect, misleading, incomplete, inapplicable, or uncertain.
-- **Evaluation and verification:** TODO: Explain how the team tested, reviewed, modified, rejected, or replaced the suggestion, with links to relevant code, tests, pull requests, issues, logs, or documentation where useful.
+- The team checked the form and used targeted regression coverage for optional end times. The browser and service jobs on the frontend integration PR also checked the broader flow. [Frontend integration](https://github.com/IreneLime/event-buddy-finder/pull/14)
+- The broader Chromium run covers the principal two-user journey. The focused form test is the evidence for the end-time behavior.
 
-## TODO: Session 2 title
+## Persistent chat and the consolidated schema
 
 ### Prompt
 
-TODO
+Check how PostgreSQL chat persistence should work with the consolidated schema and maintain RSVP-based access.
 
 ### AI Response
 
-TODO
+The review explained that the original persistence branch reads and writes conversation membership rows that the consolidation removes. It identified the need to align the queries and rerun persistence and access tests on the combined schema.
 
 ### What Our Team Did With It
 
-- **Useful:** TODO
-- **Limitations or errors:** TODO
-- **Evaluation and verification:** TODO
+- The persistent chat implementation uses the ordered participant pair for direct conversations and the event owner and current RSVP for group access. The team verified membership changes, restart persistence, and failed commits with PostgreSQL and verified profile-to-DM navigation in Chromium. [Schema discussion](https://github.com/IreneLime/event-buddy-finder/pull/17#issuecomment-7073213617) · [Integrated implementation](https://github.com/IreneLime/event-buddy-finder/pull/24)
+- The earlier adapter was useful for the transaction and access design. Its database queries needed adaptation before the old-schema test results could support the consolidated release.
 
-## TODO: Session 3 title
+## Firebase and Spaces image verification
 
 ### Prompt
 
-TODO
+Check whether the app can use real Firebase accounts and DigitalOcean Spaces images, and verify that demo photos have database references.
 
 ### AI Response
 
-TODO
+The work introduced demo image fixtures and scripts for an authenticated upload and signed download. The initial CI results verified the emulator flow and script checks while the credentialed cloud job was skipped.
 
 ### What Our Team Did With It
 
-- **Useful:** TODO
-- **Limitations or errors:** TODO
-- **Evaluation and verification:** TODO
-
-<!-- A fourth session may be added if it is representative and meaningful. Delete unused template sections. -->
-
+- The team retained an explicitly dispatched live workflow with dedicated credentials and ordinary CI with the emulator. [Cloud integration PR](https://github.com/IreneLime/event-buddy-finder/pull/25)
+- The team recorded a separate real-provider run. It checked byte equality on the signed download, rejected deletion by a second user, and observed replacement and deletion in PostgreSQL and Spaces. [Recorded round trip](docs/spaces-roundtrip-verification.md)
