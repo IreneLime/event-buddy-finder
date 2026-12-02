@@ -31,36 +31,82 @@ The end-to-end objective was a two-account workflow. An organizer publishes an e
 
 ## Technical Stack and Architecture
 
-The project follows the course's **Option B**, with a React frontend and a separate Express backend. The TypeScript single-page app uses Vite, React Router, Tailwind CSS, and Leaflet with OpenStreetMap. It calls five TypeScript services over HTTP and connects to the Chat API over Socket.IO. The pnpm workspace shares request and response types through `packages/contracts`.
+Event Buddy Finder follows **Option B**, with a React single-page application and a separate Node.js and Express backend, both written in TypeScript. The backend has five services organized by responsibility and one shared PostgreSQL database. Firebase Authentication provides user identity, DigitalOcean Spaces stores images, and Socket.IO delivers live chat and event alerts.
 
+```mermaid
+flowchart LR
+    Web["React and TypeScript"]
+    Firebase["Firebase Authentication"]
+    DB[("PostgreSQL")]
+    Spaces[("DigitalOcean Spaces")]
+    Tiles["OpenStreetMap tiles"]
+    subgraph API["Node.js backend · Express and TypeScript"]
+        Auth["Auth API"]
+        Users["User API"]
+        Events["Events API"]
+        Chat["Chat API"]
+        Images["Image API"]
+    end
+    Web <-->|"Sign-in and ID token"| Firebase
+    Web -->|"Map tiles"| Tiles
+    Web -->|"HTTP profiles and history"| Users
+    Web -->|"HTTP events and RSVPs"| Events
+    Web <-->|"HTTP history and inbox · Socket.IO updates"| Chat
+    Web <-->|"HTTP upload and signed URL request"| Images
+    Web -->|"Signed image download"| Spaces
+    Auth -->|"Firebase Admin verification"| Firebase
+    Events -->|"Firebase Admin verification"| Firebase
+    Users -->|"Verify identity"| Auth
+    Chat -->|"Verify identity"| Auth
+    Images -->|"Verify identity"| Auth
+    Users <-->|"Profiles and history"| DB
+    Events <-->|"Events and attendance"| DB
+    Chat <-->|"Membership, messages and inbox"| DB
+    DB -->|"LISTEN / NOTIFY"| Chat
+    Images <-->|"Ownership and image keys"| DB
+    Images <-->|"S3-compatible API"| Spaces
+```
 
-| Component  | Responsibility                                                                                                            |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Web app    | Event discovery, event and profile forms, chat, and the notification inbox                                                |
-| Auth API   | Verify Firebase ID tokens and expose trusted identity and email verification claims                                       |
-| User API   | Create and edit profiles, and serve public profiles and event history                                                     |
-| Events API | Search and filter listings, enforce event ownership, record RSVPs, and create event change alerts                         |
-| Chat API   | Authorize event and direct conversations, persist messages, and deliver real-time messages and notifications              |
-| Image API  | Check upload permissions and image contents, store files in DigitalOcean Spaces, and issue temporary signed download URLs |
+### Frontend and service interfaces
 
+The frontend in `apps/web` uses **Vite** for development and builds, **React Router** for navigation, and **Tailwind CSS** for styling. Explore renders event records as cards, a calendar, or an interactive **Leaflet** map with **OpenStreetMap** tiles. The Firebase Web SDK handles browser sign-in, and the Socket.IO client receives messages and notifications. Shared React state keeps the bell count and inbox in sync when alerts arrive. A **pnpm** workspace contains the web app, APIs, and shared TypeScript contracts. Services validate incoming data at runtime, including Zod request schemas in the Events, User, and Image APIs.
 
-Firebase Authentication handles email/password sign-in and email verification. The browser sends a Firebase ID token with protected requests. Backend services use the authenticated identity to apply permissions such as event ownership and chat membership.
+| Service | Responsibility |
+| --- | --- |
+| Auth API | Verifies Firebase ID tokens with the Admin SDK and exposes the authenticated UID, email, and verification status. |
+| User API | Creates and edits profiles and serves public profiles and paginated past events. Public responses omit private profile details. |
+| Events API | Lists and filters events, records RSVPs, and checks owner permissions for editing and cancellation. It verifies tokens directly with the Firebase Admin SDK. |
+| Chat API | Checks conversation access, persists messages, serves history and the inbox over HTTP, and delivers updates over Socket.IO. |
+| Image API | Receives multipart uploads through Multer, checks ownership and file contents and size, and uses the shared storage package to access Spaces. |
 
-The services share PostgreSQL. Six application tables store users, events, participation, conversations, messages, and notifications. SQL migrations define the schema and constraints, and the database workspace provides Prisma models and generated types. [Database overview](docs/database-overview.md)
+The service split let the team develop against shared contracts. It also adds startup configuration and requires coordination when a schema change affects several services.
 
-![Entity-relationship diagram of the application’s six PostgreSQL tables](images/database-erd.png)
+### How the components work together
 
-Profile photos and event covers are stored as private objects in DigitalOcean Spaces. PostgreSQL stores their object keys. The image service uses the S3-compatible API to upload files and generate expiring URLs for the browser. [Storage flow](images/cloud-storage-flow-simple.png)
+**Sign-in and participation.** Firebase handles email/password sign-in and email verification. The browser presents the ID token with protected HTTP requests and when connecting to Socket.IO. Users, Images, and Chat delegate identity verification to the Auth API in the integrated setup. Each service enforces permissions using the verified identity. Guests can browse listings. An authenticated attendee's RSVP is written by Events and read by Chat when checking event access. Withdrawing ends attendee access and future live delivery even on an existing socket connection.
 
-### Design decisions and data flow
+**Event creation and image upload.** The browser first creates the listing through the Events API, then sends the selected cover to the Image API. The Image API validates the file bytes and checks ownership, uploads a private object via the S3-compatible API, and saves the object key in PostgreSQL. To display a cover, the second browser requests a temporary signed URL and downloads directly from Spaces. The application can retry the cover upload after a successful event creation. Profile photos use the same storage path. [Storage flow](images/cloud-storage-flow-simple.png)
 
-The separate frontend and backend let the team develop screens and services in parallel against shared TypeScript contracts. Express routes validate inputs and enforce permissions. The Events API identifies the creator from the authenticated request and can include the viewer's RSVP on a signed-in read. Guests can read public listings without a token. Profile creation requires a verified Firebase identity, and public profile responses omit email, age range, and affiliation.
+**Chat and alerts.** The Chat API checks event ownership and current RSVP state for event conversations. A direct conversation requires recipient acceptance before messaging. Messages are committed before acknowledgment and broadcast, and clients can retrieve saved history over HTTP. For a meaningful edit or cancellation, a PostgreSQL trigger writes alerts for eligible participants in the same transaction as the event change. The Chat API listens for a PostgreSQL signal and pushes alerts into authenticated per-user Socket.IO rooms. A recovery poll checks for pending alerts after missed signals. The saved inbox provides access after reconnecting, and alert IDs let the frontend deduplicate repeated delivery. [Chat API](services/chat-api/README.md) · [Notification delivery](docs/realtime-event-notifications.md)
 
-PostgreSQL constraints maintain relationships among listings, organizers, RSVPs, and conversations. A composite key allows one current RSVP per attendee and event. A conversation links to an event or an ordered pair of users, and a uniqueness constraint prevents duplicate direct conversations. Message history is paginated by timestamp and ID. The shared schema gives the Chat API access to the same RSVP records the Events API updates, so both services must account for changes to those records.
+**Verification.** The browser suites exercise sign-in, discovery, RSVP, two-user chat, and live and saved alerts. The notification suite checks that inbox entries and read state survive a Chat API restart. PostgreSQL-backed service tests cover permissions and participation changes. The recorded cloud check verifies the cover download byte for byte and documents cleanup on replacement and removal. [CI workflow](.github/workflows/ci.yml) · [Cloud round trip](docs/spaces-roundtrip-verification.md)
 
-PostgreSQL creates notification rows in the same transaction as an event update or cancellation. A database signal wakes the Chat API's publisher, which delivers alerts to eligible authenticated Socket.IO sessions. A periodic poll handles missed signals. The browser refreshes event details and the unread count, and the inbox retrieves saved alerts after reconnecting. The browser deduplicates alerts by ID if the publisher sends an alert again after an interruption.
+### Final PostgreSQL schema
 
-The Chat API commits messages before acknowledgment or delivery. It resolves event chats by event ID and checks organizer status and current RSVPs when reading history, sending messages, and determining recipients. Withdrawal revokes access and future delivery even on an existing connection. Eligible members retain access to past messages. Direct chats start with a request. Only the recipient can accept it, and messages are enabled for the two participants after acceptance.
+The services query one PostgreSQL database using `pg`. SQL migrations define constraints, indexes, and triggers. The database workspace also provides Prisma models and generated types. The final schema has six application tables.
+
+| Table | Purpose and key relationships |
+| --- | --- |
+| `app_users` | Profiles keyed by Firebase UID, including preferences and an optional image object key. |
+| `events` | Listing, schedule, location, status, and cover object key. The organizer references `app_users`. |
+| `event_participations` | RSVP state with one row per event and user, enforced by the composite primary key. |
+| `conversations` | One event conversation per event or one direct conversation per ordered user pair, with direct-request state. |
+| `messages` | Message body, time, conversation, and sender. An index supports paginated conversation history. |
+| `notifications` | Recipient, related event or conversation, alert content, read timestamp, and publication timestamp. |
+
+The design derives event-chat access from event ownership and RSVPs, so participation and access use the same data. The fixed category catalog fits indexed PostgreSQL arrays on profiles and events. Notification delivery state lives on the same row as the inbox item, so live publication and later reads reference the same alert. Sharing the database enables direct relational queries and transactional event alerts, with the tradeoff that schema updates must be coordinated across services. [Schema decisions and tradeoffs](docs/database-consolidation.md)
+
+![Entity-relationship diagram of the six PostgreSQL application tables](images/database-erd.png)
 
 ### API Reference
 
@@ -140,109 +186,31 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ## Development Guide
 
+Use Node.js 24 and the pinned pnpm version for native development. Docker also requires Node.js on the host for Firebase credential validation. The integrated app needs a Firebase project with Email/Password enabled and a private DigitalOcean Space. The [local deployment guide](docs/deployment/README.md) lists each setting, verification step, expected result, and troubleshooting check.
 
+| Setup | Steps | Web app |
+| --- | --- | --- |
+| Docker | Copy `.env.example` to `.env`, fill in Firebase and Spaces settings, and run `./install.sh`. | [localhost:5180](http://localhost:5180) |
+| Native installer | Run `./install.sh --cloud`, configure the generated `.env.local-install`, and rerun with local PostgreSQL running. | [localhost:5173](http://localhost:5173) |
+| Manual workspace | Install with `pnpm install --frozen-lockfile`, create a local database, populate and export the root `.env`, run `sh deploy/local/migrate.sh --seed`, then run `pnpm dev`. | [localhost:5173](http://localhost:5173) |
 
-### Prerequisites
+### Configuration and database initialization
 
-- Docker setup requires a running Docker Desktop or Docker Engine with Compose. The installer also uses Node.js on the host to validate the Firebase service-account file.
-- A native install requires Node.js 24 or newer and a running PostgreSQL instance with `psql`. The installer uses pnpm 11.25.0 and can invoke it with `npx`.
-- The integrated setup requires a Firebase project and a DigitalOcean Spaces bucket. The browser test uses the Firebase Auth Emulator and requires Java 21.
+Match the Firebase web project to the Admin service-account JSON and enable the local verification return origin. Keep the Admin file and Spaces credentials outside Git. Set the Space's regional endpoint, bucket, and bucket-scoped key with read, write, and delete access. Docker uses its own service URLs and internal PostgreSQL connection. Manual startup uses the template's browser-facing API URLs and requires the Events and Chat APIs to share the same `DATABASE_URL`. [Environment templates](.env.example) · [Native installer template](local-install.env.example)
 
-
-
-### Environment Configuration
-
-The commands in this guide run from the repository root. Docker and manual workspace setups use `.env`, created from the root template with the command below. The native installer, `./install.sh --cloud`, creates `.env.local-install` from its own template on the first run.
-
-```sh
-cp .env.example .env
-```
-
-The environment file requires the Firebase and Spaces settings described below. For a manual workspace setup, `DATABASE_URL` points to the local database, `WEB_ORIGIN` matches the web app's origin, and the API URLs follow the template. The populated settings and Firebase Admin JSON belong outside version control. [Docker and native setup](docs/deployment/README.md) · [Docker and workspace environment template](.env.example) · [Native installer environment template](local-install.env.example)
+Both installers apply versioned SQL migrations before starting the app and seed a fresh database. Docker retains its PostgreSQL volume when stopped. Existing installations apply pending migrations and preserve their records. Seeded profiles populate sample data. To sign in, register and verify a Firebase account. [Database setup](database/README.md)
 
 **Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
 
-The browser receives `VITE_FIREBASE_*` and `VITE_*_API_URL` settings. API URLs must be reachable from the machine running the browser. The server uses `GOOGLE_APPLICATION_CREDENTIALS`, the Spaces secret, and the database connection string. `AUTH_API_URL` directs services that delegate token verification to the Auth API. The client and server must use the same Firebase project. The data services, especially Events and Chat, must use the same `DATABASE_URL`.
+### Verification
 
-### Database Initialization
+Check that the web app loads and all five API health endpoints return HTTP 200. With two verified accounts in separate sessions, post a future event with a cover, find it through Explore from the second account, and confirm the cover loads. RSVP, exchange messages with both windows visible, and edit the event location. The second session should receive an alert without refreshing, and the saved alert should reopen the updated event after reload. Change the attendee's profile and check the **Interested in** and **Past events** lists using suitable RSVP data. [Two-account verification steps](docs/deployment/README.md#verify-the-running-app)
 
-Both installers apply the checked-in SQL migrations in order and load demo data on a fresh database. Docker uses a persistent PostgreSQL volume, while the native installer uses the local PostgreSQL instance. For a manual workspace setup, the developer creates a local database, exports its connection string as `DATABASE_URL`, and runs the same migration script from the repository root.
-
-```sh
-sh deploy/local/migrate.sh --seed
-```
-
-The seeded users and events are application records. Authenticated workflows require an account registered through Firebase. [Database setup and schema](database/README.md)
-
-The early migrations establish the schema, add event city and notes, and introduce event notifications. Migration 004 consolidates the schema while preserving supported records. Migration 005 adds chat notifications, 006 associates demo events with image object keys, and 007 adds direct-message requests. The installer tracks applied migrations and serializes concurrent runs. In a manual setup, the developer creates the database with the role in `DATABASE_URL` before running the migration. The optional seeds include fictional profiles, venues, RSVPs, and chat history. [Migration and seed files](database)
-
-### Firebase Configuration
-
-1. The Firebase project needs a web app with **Email/Password** enabled under Authentication.
-2. The web app's client settings go in the corresponding `VITE_FIREBASE_*` variables. Services started manually use the same project ID in `FIREBASE_PROJECT_ID`.
-3. `GOOGLE_APPLICATION_CREDENTIALS` points to the readable absolute path of a Firebase Admin service-account JSON file from that project.
-4. `VITE_EMAIL_VERIFICATION_CONTINUE_URL` specifies the return URL after verification. Its domain must appear in Firebase Authentication's authorized domains. The web setup guide covers emulator-based development. [Web app configuration](apps/web/README.md)
-
-
-
-### DigitalOcean Spaces Configuration
-
-The application requires a private Space configured through `SPACES_ENDPOINT`, `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. The example uses the Toronto endpoint and `SPACES_REGION=us-east-1` for S3 signing. The endpoint must match the Space. Image downloads use signed URLs that expire after 15 minutes by default. [Image API and storage settings](services/image-api/README.md)
-
-The application's Spaces key needs read, write, and delete access to the configured bucket so image replacement can remove the previous object. Verification consists of uploading a new profile or event image and opening it from another browser session. Demo images may show a fallback if their objects are absent from the configured bucket. [Real Spaces verification procedure](docs/spaces-roundtrip-verification.md)
-
-### Running the Application
-
-
-| Mode                                 | Command                                                                                  | Web app                                 |
-| ------------------------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------- |
-| Docker with local PostgreSQL         | `./install.sh` after `.env` is configured                                                | [localhost:5180](http://localhost:5180) |
-| Native install with local PostgreSQL | A second run of `./install.sh --cloud` after `.env.local-install` is configured          | [localhost:5173](http://localhost:5173) |
-| Manual workspace development         | `pnpm install` and `pnpm dev` after `.env` is configured and the database is initialized | [localhost:5173](http://localhost:5173) |
-| Frontend-only demo                   | `pnpm install` and `pnpm dev:web` with Firebase and the Events API unconfigured          | [localhost:5173](http://localhost:5173) |
-
-
-In manual workspace mode, event, chat, auth, user, and image APIs default to ports 4001 through 4005 respectively. Each exposes `/health`. The `./install.sh --stop` command stops the Docker deployment and retains its database volume. [Local deployment guide](docs/deployment/README.md)
-
-The frontend-only demo uses fixed sample dates, so older events can age out of Explore. The integrated setup seeds upcoming events relative to the date of initialization. [Web demo setup](apps/web/README.md)
-
-The commands `pnpm dev:web`, `pnpm dev:events`, `pnpm dev:chat`, `pnpm dev:auth`, `pnpm dev:users`, and `pnpm dev:images` each start one process against an existing local stack. For discovery failures, the first checks are the Events API's health endpoint and the browser's configured API URL. Account and profile workflows require the Auth and User APIs to be running and the client and Admin credentials to match the same Firebase project. Live updates require Events and Chat to use the same migrated database and the browser to reach the configured chat origin.
-
-### Running Tests
-
-```sh
-pnpm build
-pnpm typecheck
-pnpm test:unit
-```
-
-Browser verification requires an empty PostgreSQL test database whose name starts with `event_buddy_e2e`. The commands below use its connection string from `E2E_DATABASE_URL`.
-
-```sh
-pnpm --filter @event-buddy/web exec playwright install chromium
-bash scripts/prepare-e2e-database.sh
-pnpm test:e2e
-```
-
-The browser test registers two users through the Firebase Auth Emulator, completes their profiles, then covers event discovery, RSVP, live chat, cancellation, and the saved alert. GitHub Actions runs build, type checks, service tests with PostgreSQL, and the Chromium test. A separate cloud check exercises real Firebase and Spaces. [Browser test setup](apps/web/E2E.md) · [CI workflow](.github/workflows/ci.yml) · [Live cloud testing](docs/live-cloud-testing.md)
-
-
-| Check                           | What it exercises                                                                                                                                                                              |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Auth, user, and image API tests | Bearer-token errors, verified-only auth, public profile field selection, profile updates, and image upload and URL responses with a test storage adapter                                       |
-| PostgreSQL real-time tests      | Chat history across restarts, direct conversation uniqueness, RSVP withdrawal on an existing socket, and saved alerts for eligible recipients                                                  |
-| Chromium workflow               | Separate verified organizer and attendee sessions, a real event and RSVP in the test database, messages arriving in both browsers, and the attendee's live and saved cancellation notification |
-| Real Firebase and Spaces check  | Integration with the cloud providers, including whether a signed URL returns the bytes that were uploaded                                                                                      |
-
-
-The `pnpm test:realtime` command runs focused chat and frontend tests. The `pnpm test:realtime:db` command uses `TEST_DATABASE_URL` and requires a PostgreSQL role that can create disposable databases. The Firebase browser test uses its own dedicated database, and its setup refuses to seed an existing application schema. A clean rerun requires an empty test database. With Chromium installed, `pnpm test:e2e:chat` uses `TEST_DATABASE_URL` to create a separate disposable database. It exercises public-profile DMs, group chat, live notifications, and chat-service restarts. [Chat test setup](docs/realtime-testing.md)
-
+Run `pnpm build`, `pnpm typecheck`, and `pnpm test:unit` for workspace checks. The Firebase Emulator browser test uses Java 21, Chromium, and a fresh `event_buddy_e2e*` PostgreSQL database. The PostgreSQL real-time and chat browser suites use a role that can create disposable databases. Real Spaces verification uses dedicated cloud credentials and verifies signed download behavior independently of the emulator suite. [Automated commands and prerequisites](docs/deployment/README.md#automated-verification)
 
 ## Deployment Information
 
-The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
-
-Compose binds the web app to loopback on port 5180 and the APIs to loopback on ports 14001 through 14005. PostgreSQL stays on the internal network and stores data in a named volume across stops and rebuilds. Startup checks cover the web app and all five APIs. The local setup uses one Chat API instance to publish notifications. Multiple instances would require coordination to route each alert to the correct clients.
+The documented deployment runs the app and PostgreSQL locally, using managed Firebase Authentication and DigitalOcean Spaces. Docker serves the web app at [localhost:5180](http://localhost:5180) and binds its APIs to loopback ports 14001–14005. PostgreSQL stays on the internal Compose network and persists in a named volume. Native development uses [localhost:5173](http://localhost:5173). The stack runs one Chat API instance for live publication. [Deployment guide](docs/deployment/README.md)
 
 ## AI Assistance and Verification
 
@@ -286,5 +254,5 @@ Implemented Firebase identity verification, user profiles, and the Spaces image 
 
 ## Video Demo
 
-The team will add the narrated video link here after recording.
+The team will add the narrated video link here after recording. [Two-account recording script](docs/video-demo-script.md)
 
