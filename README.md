@@ -89,7 +89,7 @@ The service split let the team develop against shared contracts. It also adds st
 
 **Chat and alerts.** The Chat API checks event ownership and current RSVP state for event conversations. A direct conversation requires recipient acceptance before messaging. Messages are committed before acknowledgment and broadcast, and clients can retrieve saved history over HTTP. For a meaningful edit or cancellation, a PostgreSQL trigger writes alerts for eligible participants in the same transaction as the event change. The Chat API listens for a PostgreSQL signal and pushes alerts into authenticated per-user Socket.IO rooms. A recovery poll checks for pending alerts after missed signals. The saved inbox provides access after reconnecting, and alert IDs let the frontend deduplicate repeated delivery. [Chat API](services/chat-api/README.md) · [Notification delivery](docs/realtime-event-notifications.md)
 
-**Verification.** The browser suites exercise sign-in, discovery, RSVP, two-user chat, and live and saved alerts. The notification suite checks that inbox entries and read state survive a Chat API restart. PostgreSQL-backed service tests cover permissions and participation changes. The recorded cloud check verifies the cover download byte for byte and documents cleanup on replacement and removal. [CI workflow](.github/workflows/ci.yml) · [Cloud round trip](docs/spaces-roundtrip-verification.md)
+**Verification.** The browser suites exercise sign-in, discovery, RSVP, two-user chat, and live and saved alerts. The notification suite checks that inbox entries and read state survive a Chat API restart. PostgreSQL-backed service tests check that rejected edits leave event records intact, a rolled-back event update produces no alert, and withdrawing an RSVP revokes access on an existing socket. The recorded cloud check verifies the cover download byte for byte and documents cleanup on replacement and removal. [CI workflow](.github/workflows/ci.yml) · [Event notification tests](services/events-api/tests/event-notifications.test.ts) · [Chat membership tests](services/chat-api/tests/event-membership.test.ts) · [Cloud round trip](docs/spaces-roundtrip-verification.md)
 
 ### Final PostgreSQL schema
 
@@ -210,7 +210,9 @@ Run `pnpm build`, `pnpm typecheck`, and `pnpm test:unit` for workspace checks. T
 
 ## Deployment Information
 
-The documented deployment runs the app and PostgreSQL locally, using managed Firebase Authentication and DigitalOcean Spaces. Docker serves the web app at [localhost:5180](http://localhost:5180) and binds its APIs to loopback ports 14001–14005. PostgreSQL stays on the internal Compose network and persists in a named volume. Native development uses [localhost:5173](http://localhost:5173). The stack runs one Chat API instance for live publication. [Deployment guide](docs/deployment/README.md)
+The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
+
+Compose binds the web app to loopback on port 5180 and the APIs to loopback on ports 14001 through 14005. PostgreSQL stays on the internal network and stores data in a named volume across stops and rebuilds. Startup checks cover the web app and all five APIs. The local setup uses one Chat API instance to publish notifications. Multiple instances would require coordination to route each alert to the correct clients.
 
 ## AI Assistance and Verification
 

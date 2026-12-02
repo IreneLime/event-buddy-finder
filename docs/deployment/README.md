@@ -134,4 +134,4 @@ The chat browser suite reserves ports 4180–4183 by default. If they are in use
 
 ## Deployment information
 
-The documented deployment is local. Docker serves the app at [localhost:5180](http://localhost:5180), and native and manual setups use [localhost:5173](http://localhost:5173). Compose binds the web and API ports to loopback and keeps PostgreSQL on its internal network. Firebase hosts authentication and DigitalOcean Spaces hosts private image objects. The local stack runs a single Chat API instance for socket delivery.
+The documented deployment is local, with no public app URL listed. Docker serves the app at [localhost:5180](http://localhost:5180), and native and manual setups use [localhost:5173](http://localhost:5173). Compose binds the web and API ports to loopback and keeps PostgreSQL on its internal network. Firebase hosts authentication and DigitalOcean Spaces hosts private image objects. The local stack runs a single Chat API instance for socket delivery.
