@@ -60,7 +60,7 @@ PostgreSQL constraints maintain relationships among listings, organizers, RSVPs,
 
 PostgreSQL creates notification rows in the same transaction as an event update or cancellation. A database signal wakes the Chat API's publisher, which delivers alerts to eligible authenticated Socket.IO sessions. A periodic poll handles missed signals. The browser refreshes event details and the unread count, and the inbox retrieves saved alerts after reconnecting. The browser deduplicates alerts by ID if the publisher sends an alert again after an interruption.
 
-The Chat API commits messages before acknowledgment or delivery. It resolves event chats by event ID and checks organizer status and current RSVPs when reading history, sending messages, and determining recipients. Withdrawal revokes access and future delivery even on an existing connection. Eligible members retain access to past messages. A shared event is required to start a direct chat, and access is limited to its two participants.
+The Chat API commits messages before acknowledgment or delivery. It resolves event chats by event ID and checks organizer status and current RSVPs when reading history, sending messages, and determining recipients. Withdrawal revokes access and future delivery even on an existing connection. Eligible members retain access to past messages. Direct chats start with a request. Only the recipient can accept it, and messages are enabled for the two participants after acceptance.
 
 ### API Reference
 
@@ -92,7 +92,7 @@ The event collection returns `items`, `page`, `limit`, and `total`. Protected br
 | Accounts and profiles        | Users register and verify their email before setting up a profile with a display name, bio, preferred categories, and optional photo. Public profiles show past events marked Going.          |
 | Event management and uploads | Organizers can publish, edit, or cancel their own events and add a venue, date and time, notes, and an optional cover image. The app stores covers and profile photos in DigitalOcean Spaces. |
 | Participation                | Attendees can mark an event Interested or Going, switch between the two, or withdraw. Event details show the combined count of interested and going attendees.                                |
-| Real-time communication      | Attendees can chat in event rooms, start a direct conversation with someone from a shared event, and return to saved chat history.                                                            |
+| Real-time communication      | Attendees can chat in event rooms, request a direct conversation with another user, and return to saved chat history.                                                            |
 | Notifications                | Users receive event update, cancellation, and incoming message alerts. The inbox stores notifications for later, and users can enable browser alerts while the app is open.                   |
 
 
@@ -116,7 +116,7 @@ The notification bell shows unread updates. Event alerts can identify changes to
 
 1. **Event discovery.** Guests and signed-in users can open **Explore**, choose a GTA city, and search or filter by category, date, and location. They can switch between **Cards**, **Calendar**, and **Map** and open an event to see its venue, time, organizer, and attendance information.
 2. **Account and profile setup.** A new user opens **Sign in**, chooses **Register**, and submits the form with **Create account**. The user follows the email verification link, returns to the app, and selects **I’ve verified my email** before completing the profile and optionally adding an image. **My profile** shows the user's profile and participation history.
-3. **RSVP and chat.** An attendee selects **Interested** or **Going** on an event page and can select the active status again to withdraw. Attendees can select **Open event chat** to coordinate with the group, or start a direct conversation through the message button beside a chat member or **Message** on an eligible public profile. Both conversation types are available under **Chats**.
+3. **RSVP and chat.** An attendee selects **Interested** or **Going** on an event page and can select the active status again to withdraw. Attendees can select **Open event chat** to coordinate with the group, or start a direct conversation through the message button beside a chat member or **Message** on another user’s public profile. The recipient must accept the request before either person can send messages. Both conversation types are available under **Chats**.
 4. **Event management.** An organizer selects **Create event**, enters the title, description, category, date, city, and venue, and selects **Post event**. The form accepts an optional JPEG, PNG, or WebP cover up to 5 MB. On the event page, the organizer can select **Edit event** to make changes or select **Cancel event** and **Confirm cancellation** to cancel it.
 5. **Notifications.** The bell menu and **Notifications** page show alerts that link to the related event or conversation. Users can select **Enable browser alerts** under **Browser notifications** to receive desktop alerts while the app is open. The two-account walkthrough includes a cancellation alert check.
 
@@ -132,7 +132,7 @@ The walkthrough uses two verified accounts in separate browser sessions, such as
 
 1. The organizer posts a Toronto event with a distinctive title, a future start date, a meeting point, notes, and a cover image. The organizer checks the cover, date, and venue on the detail page.
 2. The attendee chooses **Toronto** in **Explore**, searches for the title, and opens the listing. The attendee checks the cover, selects **Interested**, and sends a message in the event chat.
-3. The organizer replies in the event chat, and the attendee checks for the reply. Either user can select the message icon next to the other account in the member list and send a direct message. The recipient checks **Chats** for that message.
+3. The organizer replies in the event chat, and the attendee checks for the reply. Either user can select the message icon next to the other account in the member list to start a direct-message request. The recipient opens it in **Chats** and accepts it before either user sends a message.
 4. The organizer selects **Edit event**, changes the meeting point or start time, and saves. The attendee opens the alert to verify the change. For the offline delivery check, the attendee closes the session before another change, then signs in again and opens **Notifications**.
 5. The organizer selects **Cancel event** and confirms. The attendee opens the alert, checks that the detail page shows the event as cancelled, and uses **Unread** or **Mark all as read** to check the inbox state.
 
@@ -174,7 +174,7 @@ sh deploy/local/migrate.sh --seed
 
 The seeded users and events are application records. Authenticated workflows require an account registered through Firebase. [Database setup and schema](database/README.md)
 
-The early migrations establish the schema, add event city and notes, and introduce event notifications. Migration 004 consolidates the schema while preserving supported records. Migration 005 adds chat notifications, and 006 associates selected demo events with image object keys. The installer tracks applied migrations and serializes concurrent runs. In a manual setup, the developer creates the database with the role in `DATABASE_URL` before running the migration. The optional seeds include fictional profiles, venues, RSVPs, and chat history. [Migration and seed files](database)
+The early migrations establish the schema, add event city and notes, and introduce event notifications. Migration 004 consolidates the schema while preserving supported records. Migration 005 adds chat notifications, 006 associates demo events with image object keys, and 007 adds direct-message requests. The installer tracks applied migrations and serializes concurrent runs. In a manual setup, the developer creates the database with the role in `DATABASE_URL` before running the migration. The optional seeds include fictional profiles, venues, RSVPs, and chat history. [Migration and seed files](database)
 
 ### Firebase Configuration
 
@@ -235,12 +235,12 @@ The browser test registers two users through the Firebase Auth Emulator, complet
 | Real Firebase and Spaces check  | Integration with the cloud providers, including whether a signed URL returns the bytes that were uploaded                                                                                      |
 
 
-The `pnpm test:realtime` command runs focused chat and frontend tests. The `pnpm test:realtime:db` command uses `TEST_DATABASE_URL` and requires a PostgreSQL role that can create disposable databases. The browser test uses its own dedicated database, and its setup refuses to seed an existing application schema. A clean rerun requires an empty test database.
+The `pnpm test:realtime` command runs focused chat and frontend tests. The `pnpm test:realtime:db` command uses `TEST_DATABASE_URL` and requires a PostgreSQL role that can create disposable databases. The Firebase browser test uses its own dedicated database, and its setup refuses to seed an existing application schema. A clean rerun requires an empty test database. With Chromium installed, `pnpm test:e2e:chat` uses `TEST_DATABASE_URL` to create a separate disposable database. It exercises public-profile DMs, group chat, live notifications, and chat-service restarts. [Chat test setup](docs/realtime-testing.md)
 
 
 ## Deployment Information
 
-The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. A public URL is pending confirmation. [Deployment guide](docs/deployment/README.md)
+The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
 
 Compose binds the web app to loopback on port 5180 and the APIs to loopback on ports 14001 through 14005. PostgreSQL stays on the internal network and stores data in a named volume across stops and rebuilds. Startup checks cover the web app and all five APIs. The local setup uses one Chat API instance to publish notifications. Multiple instances would require coordination to route each alert to the correct clients.
 
@@ -256,29 +256,35 @@ The team evaluated integration behavior with service tests and a two-user Chromi
 
 ### Bella Huang
 
-- TODO
+Implemented event discovery, creation, updates, and participation. Added rejected-mutation integration tests, documented the Events API, and corrected database setup for the browser suite. [Event mutation tests](https://github.com/IreneLime/event-buddy-finder/pull/26) · [Browser and service test fixes](https://github.com/IreneLime/event-buddy-finder/pull/40)
 
 
 
 ### Cathy Chen
 
-- TODO
+Connected the React frontend to the APIs, consolidated the PostgreSQL schema, and made the local installer preserve database upgrades. Added the live Firebase and Spaces verification workflow. [Frontend integration](https://github.com/IreneLime/event-buddy-finder/pull/14) · [Database consolidation](https://github.com/IreneLime/event-buddy-finder/pull/15) · [Installer](https://github.com/IreneLime/event-buddy-finder/pull/31) · [Cloud verification](https://github.com/IreneLime/event-buddy-finder/pull/25)
 
 
 
 ### Grace Li
 
-- TODO
+Integrated event chat and real-time notifications. Added persistent group and direct chat, corrected direct-message initiation from a profile, and tested chat and authorization across service restarts. [Chat and notifications](https://github.com/IreneLime/event-buddy-finder/pull/12) · [Persistent chat and browser workflows](https://github.com/IreneLime/event-buddy-finder/pull/24)
 
 
 
 ### Irene Li
 
-- TODO
+Implemented Firebase identity verification, user profiles, and the Spaces image service. Added user and image API tests and refined the frontend event lifecycle. [Authentication](https://github.com/IreneLime/event-buddy-finder/pull/8) · [Profiles](https://github.com/IreneLime/event-buddy-finder/pull/9) · [Images](https://github.com/IreneLime/event-buddy-finder/pull/10) · [API tests](https://github.com/IreneLime/event-buddy-finder/pull/18) · [Event lifecycle](https://github.com/IreneLime/event-buddy-finder/pull/35)
 
 
 
 ## Lessons Learned and Concluding Remarks
 
+- **Shared data needs a shared permission rule.** The Events and Chat APIs use the same PostgreSQL RSVP records. The team added a transaction lock around sends and RSVP changes after finding that membership can change while a message is being sent. The regression tests exercise withdrawal on a connected socket and verify that previously saved messages remain available to eligible readers. [Chat integration](https://github.com/IreneLime/event-buddy-finder/pull/24)
+- **Object storage and PostgreSQL have separate failure modes.** The image API validates the upload, prepares its signed URL, and updates the database reference before deleting the old object. If URL signing or the database update fails after upload, it attempts to remove the new object. The live round trip checks byte integrity and object cleanup, and a service test checks the signing-failure path. [Image API](services/image-api/README.md) · [Live verification](docs/spaces-roundtrip-verification.md)
+- **Different tests answer different questions.** Firebase emulation makes the two-account browser flow repeatable. A separate restart test checks durability, and a credentialed check verifies that real Firebase authentication and Spaces work together. These checks support the project's stated scope of event discovery and attendee coordination on a single local stack.
+
 ## Video Demo
+
+The team will add the narrated video link here after recording.
 

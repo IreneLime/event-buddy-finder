@@ -12,12 +12,15 @@ test('public profile opens one DM, delivers the first message, and restores it a
   await cathy.goto('/profile/mina')
   await cathy.getByRole('button', { name: 'Message Mina' }).click()
   await expect(cathy).toHaveURL(/\/chats\/direct-\d+$/)
-  await expect(cathy.getByRole('textbox', { name: 'Write a message' })).toBeVisible()
+  await expect(cathy.getByRole('heading', { name: 'Message request sent' })).toBeVisible()
+  await expect(cathy.getByRole('textbox', { name: 'Write a message' })).toHaveCount(0)
   const path = new URL(cathy.url()).pathname
   const id = path.split('/').at(-1)!
   await mina.goto(path)
   await expect(mina.getByRole('heading', { name: 'Cathy Chen', exact: true })).toBeVisible()
+  await mina.getByRole('button', { name: 'Accept request' }).click()
   await connected(mina)
+  await expect(cathy.getByRole('textbox', { name: 'Write a message' })).toBeVisible()
   await send(cathy, 'First direct message from a public profile')
   await expect(mina.getByRole('log').getByText('First direct message from a public profile', { exact: true })).toBeVisible()
   expect(directRequests).toHaveLength(1)

@@ -1,7 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
@@ -19,7 +19,9 @@ const children = new Set<ChildProcess>()
 const env = { ...process.env, DATABASE_URL: url.toString(), NODE_ENV: 'test',
   ALLOW_DEV_AUTH: 'true', FIREBASE_PROJECT_ID: '', CHAT_DEV_MODE: 'true',
   WEB_ORIGIN: webOrigin, HOST: '127.0.0.1',
-  VITE_EVENTS_API_URL: eventsOrigin, VITE_CHAT_API_URL: chatOrigin }
+  VITE_EVENTS_API_URL: eventsOrigin, VITE_CHAT_API_URL: chatOrigin,
+  VITE_FIREBASE_API_KEY: '', VITE_FIREBASE_PROJECT_ID: '',
+  VITE_USERS_API_URL: '', VITE_IMAGE_API_URL: '' }
 let created = false
 let chat: ChildProcess
 let stopping: Promise<void> | undefined
@@ -107,13 +109,14 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) process.once(signal, () => 
 try {
   await admin.query(`CREATE DATABASE ${name}`)
   created = true
-  for (const migration of ['001_initial_schema.sql', '002_event_city_and_notes.sql', '003_realtime_event_notifications.sql']) {
-    await database.query(await readFile(resolve(root, 'database/migrations', migration), 'utf8'))
+  const migrations = resolve(root, 'database/migrations')
+  const files = (await readdir(migrations)).filter((file) => /^\d+_.*\.sql$/.test(file)).sort()
+  for (const file of files) {
+    await database.query(await readFile(resolve(migrations, file), 'utf8'))
   }
   await database.query(`INSERT INTO app_users(firebase_uid, email, display_name) VALUES
     ('demo-cathy', 'cathy@example.test', 'Cathy Chen'), ('demo-mina', 'mina@example.test', 'Mina Park'),
     ('demo-alex', 'alex@example.test', 'Alex Rivera'), ('demo-nadia', 'nadia@example.test', 'Nadia Chen')`)
-  await database.query("INSERT INTO categories(name) VALUES ('Music')")
   const events = start('events', ['--import', 'tsx', 'services/events-api/src/index.ts'], root, { PORT: String(portBase + 1) })
   chat = startChat()
   const webRoot = resolve(root, 'apps/web')

@@ -239,8 +239,8 @@ export function createChatServer(options: ServerOptions = {}) {
     }
   })
   const close = async () => {
-    await options.notifications?.close?.()
     await new Promise<void>((resolve) => io.close(() => resolve()))
+    await options.notifications?.close?.()
     await options.eventMembership?.close?.()
     await options.chats?.close()
   }
