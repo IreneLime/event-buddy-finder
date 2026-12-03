@@ -145,6 +145,8 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ### Set up and verify with Docker
 
+**Quick start for graders.** With Docker running and Node.js installed, copy `.env.example` to `.env` and fill in the Firebase and DigitalOcean Spaces settings using the course credential handoff. From the repository root, run `./install.sh` and open [http://localhost:5180](http://localhost:5180). The installer builds the app, starts the APIs and PostgreSQL, applies migrations, and loads sample events on a fresh database. You can browse those events immediately. Sign in with a verified Firebase account to try posting, RSVP, chat, and alerts.
+
 Run all commands from the repository root, where `install.sh` and `.env.example` are located.
 
 1. **Install prerequisites.** Install Node.js and start Docker Desktop or Docker Engine with Compose. Confirm all three commands succeed before continuing.
