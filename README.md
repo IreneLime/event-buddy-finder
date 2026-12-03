@@ -41,7 +41,7 @@ The frontend in `apps/web` uses **Vite** for development and builds, **React Rou
 
 ### Backend services
 
-The Node.js backend runs five Express APIs. A **pnpm** workspace contains the web app, APIs, and shared TypeScript contracts. Services validate incoming data at runtime, including Zod request schemas in the Events, User, and Image APIs.
+The **Node.js** backend runs five **Express** APIs written in **TypeScript**. The **pnpm** workspace contains the web app, APIs, and shared request and response types. The Events, User, and Image APIs use **Zod** for runtime request validation.
 
 | Service | Responsibility |
 | --- | --- |
@@ -53,15 +53,7 @@ The Node.js backend runs five Express APIs. A **pnpm** workspace contains the we
 
 The service split let the team develop against shared contracts. It also adds startup configuration and requires coordination when a schema change affects several services.
 
-### How the components work together
-
-**Sign-in and participation.** Firebase handles email/password sign-in and email verification. The browser presents the ID token with protected HTTP requests and when connecting to Socket.IO. Users, Images, and Chat delegate identity verification to the Auth API in the integrated setup. Each service enforces permissions using the verified identity. Guests can browse listings. An authenticated attendee's RSVP is written by Events and read by Chat when checking event access. Withdrawing ends attendee access and future live delivery even on an existing socket connection.
-
-**Event creation and image upload.** The browser first creates the listing through the Events API, then sends the selected cover to the Image API. The Image API validates the file bytes and checks ownership, uploads a private object via the S3-compatible API, and saves the object key in PostgreSQL. To display a cover, the second browser requests a temporary signed URL and downloads directly from Spaces. The application can retry the cover upload after a successful event creation. Profile photos use the same storage path. [Storage flow](images/cloud-storage-flow-simple.png)
-
-**Chat and alerts.** The Chat API checks event ownership and current RSVP state for event conversations. A direct conversation requires recipient acceptance before messaging. Messages are committed before acknowledgment and broadcast, and clients can retrieve saved history over HTTP. For a meaningful edit or cancellation, a PostgreSQL trigger writes alerts for eligible participants in the same transaction as the event change. The Chat API listens for a PostgreSQL signal and pushes alerts into authenticated per-user Socket.IO rooms. A recovery poll checks for pending alerts after missed signals. The saved inbox provides access after reconnecting, and alert IDs let the frontend deduplicate repeated delivery. [Chat API](services/chat-api/README.md) · [Notification delivery](docs/realtime-event-notifications.md)
-
-**Verification.** The browser suites exercise sign-in, discovery, RSVP, two-user chat, and live and saved alerts. The notification suite checks that inbox entries and read state survive a Chat API restart. PostgreSQL-backed service tests check that rejected edits leave event records intact, a rolled-back event update produces no alert, and withdrawing an RSVP revokes access on an existing socket. The recorded cloud check verifies the cover download byte for byte and documents cleanup on replacement and removal. [CI workflow](.github/workflows/ci.yml) · [Event notification tests](services/events-api/tests/event-notifications.test.ts) · [Chat membership tests](services/chat-api/tests/event-membership.test.ts) · [Cloud round trip](docs/spaces-roundtrip-verification.md)
+The Chat API saves messages before acknowledging and broadcasting them over **Socket.IO**. Event-chat access depends on event ownership and current RSVP state. Withdrawing an RSVP revokes attendee access even on an existing connection. Direct messaging requires the recipient to accept the request. [Chat API](services/chat-api/README.md) · [Chat membership tests](services/chat-api/tests/event-membership.test.ts)
 
 ### Final PostgreSQL schema
 
@@ -78,7 +70,15 @@ The services query one PostgreSQL database using `pg`. SQL migrations define con
 
 The design derives event-chat access from event ownership and RSVPs, so participation and access use the same data. The fixed category catalog fits indexed PostgreSQL arrays on profiles and events. Notification delivery state lives on the same row as the inbox item, so live publication and later reads reference the same alert. Sharing the database enables direct relational queries and transactional event alerts, with the tradeoff that schema updates must be coordinated across services. [Schema decisions and tradeoffs](docs/database-consolidation.md)
 
+For event updates and cancellations, a PostgreSQL trigger inserts alerts in the same transaction as the event change. The Chat API uses `LISTEN/NOTIFY` and a recovery poll to deliver alerts through Socket.IO. The inbox and read state remain available after reconnecting. Tests verify that a rolled-back change produces no alert and that the inbox survives a Chat API restart. [Notification delivery](docs/realtime-event-notifications.md) · [Event notification tests](services/events-api/tests/event-notifications.test.ts)
+
 ![Entity-relationship diagram of the six PostgreSQL application tables](images/database-erd.png)
+
+### Cloud integrations
+
+**Firebase Authentication** handles email/password sign-in and email verification. The browser sends its ID token with protected HTTP requests and when opening a Socket.IO connection. The Events API verifies tokens directly with the Firebase Admin SDK. The User, Image, and Chat APIs delegate verification to the Auth API. Each service applies its own permissions using the verified identity.
+
+**DigitalOcean Spaces** stores private event covers and profile photos. For a new event, the Events API saves the listing first. The Image API then checks ownership and validates the cover’s bytes and size before uploading it through the S3-compatible API. PostgreSQL stores the object key. The browser obtains a temporary signed URL from the Image API and downloads the file directly from Spaces. Separating the upload from event creation lets organizers retry a failed upload against the saved listing. The recorded cloud check verified the downloaded bytes and cleanup after replacement or removal. [Storage flow](images/cloud-storage-flow-simple.png) · [Spaces verification](docs/spaces-roundtrip-verification.md)
 
 ### API Reference
 
