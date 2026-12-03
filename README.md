@@ -85,32 +85,26 @@ The event collection returns `items`, `page`, `limit`, and `total`. Protected br
 
 ## Features
 
+### Basic Features
 
-| Feature                      | What the application supports                                                                                                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public event discovery       | Visitors can search by keyword, filter by date, category, city, location, and price, and view results in cards, a monthly calendar, or a map.                                                 |
-| Accounts and profiles        | Users register and verify their email before setting up a profile with a display name, bio, preferred categories, and optional photo. Public profiles show past events marked Going.          |
-| Event management and uploads | Organizers can publish, edit, or cancel their own events and add a venue, date and time, notes, and an optional cover image. The app stores covers and profile photos in DigitalOcean Spaces. |
-| Participation                | Attendees can mark an event Interested or Going, switch between the two, or withdraw. Event details show the combined count of interested and going attendees.                                |
-| Real-time communication      | Attendees can chat in event rooms, request a direct conversation with another user, and return to saved chat history.                                                            |
-| Notifications                | Users receive event update, cancellation, and incoming message alerts. The inbox stores notifications for later, and users can enable browser alerts while the app is open.                   |
+| Feature                       | Description                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User profile management       | After email verification, a user creates a profile with a display name, an optional photo, a short bio, a city, and preferred event categories. Those categories appear on the public profile so other attendees can recognize shared interests. A public profile also lists events the user marked Going. Email, age range, and affiliation stay on the private profile.                                                          |
+| Event discovery and search    | Guests and signed-in users browse paginated listings for a Greater Toronto Area city. They can search by keyword and filter by category, date, location, or price, then switch among cards, a monthly calendar, and a map. Opening a listing shows the venue, time, organizer, cover image, and attendance count.                                                                                                                  |
+| Event creation and management | A verified user can publish, edit, or cancel their own events, including the venue, date and time, category, notes, price, and an optional cover. The Events API records the creator from the authenticated session and allows only that user to edit or cancel the listing. Attendees can mark an event Interested or Going, switch between the two, or withdraw. The detail page counts interested and going attendees together. |
+| File management               | Profile photos and event covers are stored as private objects in DigitalOcean Spaces, and PostgreSQL stores each object key on the related user or event. The image service checks that the caller may upload, validates the file, and returns a temporary signed URL when the app displays the image.                                                                                                                             |
 
+### Advanced Features
 
-The project implements two of the course's advanced features, **authentication and authorization** and **real-time functionality**. It demonstrates them through verified accounts, organizer-only edits, RSVP-based chat access, and live messages and alerts backed by PostgreSQL.
+**1. User Authentication and Authorization**
 
-### Discovery and participation
+Firebase Authentication handles email and password registration, sign-in, and email verification. The browser sends the Firebase ID token with protected requests, and each service applies resource rules from that identity. A user can edit or cancel only events they created. Profile updates and image uploads require a verified email. Event chat is limited to the organizer and attendees currently marked Interested or Going. Withdrawing an RSVP removes that access, including on an already open connection. A direct conversation stays closed until the recipient accepts the request.
 
-Explore shows upcoming events in the selected city. Search matches listing text, venue, address, and categories. The location field narrows results by venue or address, and **Filters** narrows results by date or price. Visitors can sort by soonest, popularity, or price. The calendar groups results by start date. The map pins events with coordinates, and a detail page can show an approximate city map when a listing has only a venue name.
+**2. Real-Time Functionality: Group Chats, Direct Messages, and Notifications**
 
-The event's participant count includes attendees marked **Interested** or **Going**. Either status grants access to event chat, and selecting the active status again withdraws the RSVP. The event's cancellation status is independent of its RSVPs. Cancellation removes the event from scheduled results and keeps the detail page accessible from saved alerts.
+Each event has a group chat where participants can ask questions and coordinate attendance. A user can also request a direct conversation with someone else who is interested, from the event member list or from that person's public profile. When a user sends a message, the Chat API checks permission, saves the message in PostgreSQL, and broadcasts it to authorized participants without a page refresh. Earlier messages remain available when the user returns, including after the chat service restarts.
 
-### Profiles, photos, and alerts
-
-After email verification, the app refreshes the Firebase ID token and checks for an existing profile. Submitting the setup form creates a PostgreSQL profile keyed by the Firebase user ID. Users can edit their display name, bio, and preferences and browse other profiles' public event histories.
-
-Users can add, replace, or remove photos on their own profiles and events. The form saves the record before uploading its image, so a failed upload can be retried against the same record. The Image API validates file contents, records the object key in PostgreSQL, and cleans up old objects during replacement or deletion. Public image views use signed URLs and fall back to initials or event artwork.
-
-The notification bell shows unread updates. Event alerts can identify changes to timing, location, or other listing details, and chat alerts link to the conversation. Opening an alert marks it read. The inbox supports filtering unread items, marking all read, and loading older entries. Optional browser alerts require permission and an open app tab.
+When an event changes or is cancelled, the backend saves an alert for users marked Interested or Going in the same database transaction as the change. Socket.IO delivers it to people who are online. The inbox keeps the alert for anyone who reconnects later. The app shows an in-app alert, and the user can turn on an optional browser notification while the app is open. A new chat message can raise the same kind of alert.
 
 ## User Guide
 
@@ -252,29 +246,23 @@ The team evaluated integration behavior with service tests and a two-user Chromi
 
 ## Individual Contributions
 
-
+During weekly team meetings, the team defined the database schema, the system architecture, and the high-level API contracts together. The team also wrote the service endpoints and designed the test framework and the list of unit tests. The team used AI to generate the initial project proposal and the initial draft of the final report, before splitting the remaining work and assigning it to individual members.
 
 ### Bella Huang
 
-Implemented event discovery, creation, updates, and participation. Added rejected-mutation integration tests, documented the Events API, and corrected database setup for the browser suite. [Event mutation tests](https://github.com/IreneLime/event-buddy-finder/pull/26) · [Browser and service test fixes](https://github.com/IreneLime/event-buddy-finder/pull/40)
-
-
+Owned event management. Implemented event discovery, creation, updates, and participation, including search, filters, and attendance.
 
 ### Cathy Chen
 
-Connected the React frontend to the APIs, consolidated the PostgreSQL schema, and made the local installer preserve database upgrades. Added the live Firebase and Spaces verification workflow. [Frontend integration](https://github.com/IreneLime/event-buddy-finder/pull/14) · [Database consolidation](https://github.com/IreneLime/event-buddy-finder/pull/15) · [Installer](https://github.com/IreneLime/event-buddy-finder/pull/31) · [Cloud verification](https://github.com/IreneLime/event-buddy-finder/pull/25)
-
-
+Owned the database and the frontend. Built the discovery, profile, and event screens, connected them to the backend services, and maintained the PostgreSQL schema and local setup.
 
 ### Grace Li
 
-Integrated event chat and real-time notifications. Added persistent group and direct chat, corrected direct-message initiation from a profile, and tested chat and authorization across service restarts. [Chat and notifications](https://github.com/IreneLime/event-buddy-finder/pull/12) · [Persistent chat and browser workflows](https://github.com/IreneLime/event-buddy-finder/pull/24)
-
-
+Owned chat and notifications. Implemented event group chats, direct messages, and real-time alerts, including the chat interface and message delivery.
 
 ### Irene Li
 
-Implemented Firebase identity verification, user profiles, and the Spaces image service. Added user and image API tests and refined the frontend event lifecycle. [Authentication](https://github.com/IreneLime/event-buddy-finder/pull/8) · [Profiles](https://github.com/IreneLime/event-buddy-finder/pull/9) · [Images](https://github.com/IreneLime/event-buddy-finder/pull/10) · [API tests](https://github.com/IreneLime/event-buddy-finder/pull/18) · [Event lifecycle](https://github.com/IreneLime/event-buddy-finder/pull/35)
+Owned user management and cloud storage. Implemented Firebase authentication, user profiles, and image upload and retrieval for profile photos and event covers.
 
 
 
