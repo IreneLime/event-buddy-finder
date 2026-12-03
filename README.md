@@ -143,36 +143,55 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ## Development Guide
 
-### Configure and run with Docker
+### Set up and verify with Docker
 
-Run these steps from the repository root.
+Run all commands from the repository root, where `install.sh` and `.env.example` are located.
 
-1. **Install prerequisites.** Start Docker Desktop or Docker Engine with Compose. Install Node.js on the host so the installer can validate the Firebase Admin file.
-2. **Create the local environment file.** On first setup, run `cp .env.example .env`. Open `.env` and fill in the settings below. Keep the completed file and the Admin JSON private.
-3. **Configure Firebase.** Enable Email/Password sign-in and authorize `localhost` in the Firebase project. Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID` from the Firebase web app. Set `GOOGLE_APPLICATION_CREDENTIALS` to the absolute path of a readable Firebase Admin service-account JSON from the same project. Compose mounts the JSON read-only.
-4. **Configure Spaces.** Use a private DigitalOcean Space and a bucket-scoped key with read, write, and delete permissions. Set `SPACES_ENDPOINT` to the bucket's regional endpoint, such as `https://tor1.digitaloceanspaces.com`. Fill in `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. Keep the template's S3 signing settings for the default setup. [Image API settings](services/image-api/README.md)
-5. **Start and initialize.** Run `./install.sh`, then open [http://localhost:5180](http://localhost:5180). The installer builds the app, starts PostgreSQL, applies pending SQL migrations, seeds a fresh database, and waits for the web app and all five APIs to respond. Rerun the same command after pulling updates. Use `./install.sh --stop` to stop the stack and retain its data.
+1. **Install prerequisites.** Install Node.js and start Docker Desktop or Docker Engine with Compose. Confirm all three commands succeed before continuing.
+
+   ```sh
+   node --version
+   docker compose version
+   docker info
+   ```
+
+2. **Create the local environment file.** If `.env` is missing, run `cp .env.example .env`. Edit the existing file on later runs. Keep the completed file, Admin JSON, and Spaces secret outside Git.
+
+3. **Configure Firebase.** In the team's Firebase project, confirm that Authentication has **Email/Password** enabled and `localhost` in its authorized domains. Under the project's web app settings, copy the configuration values into `.env`:
+
+   | Firebase web app value | Setting in `.env` |
+   | --- | --- |
+   | `apiKey` | `VITE_FIREBASE_API_KEY` |
+   | `authDomain` | `VITE_FIREBASE_AUTH_DOMAIN` |
+   | `projectId` | `VITE_FIREBASE_PROJECT_ID` |
+
+   Save the Firebase Admin service-account JSON from the same project somewhere readable outside the repository. Set `GOOGLE_APPLICATION_CREDENTIALS` to the full path **including the filename**, for example `GOOGLE_APPLICATION_CREDENTIALS="/path/to/firebase-admin.json"`. Docker mounts the file read-only.
+
+4. **Configure DigitalOcean Spaces.** Use a private Space and a key with read, write, and delete access to that bucket. Set these four values in `.env`:
+
+   | Setting | Value |
+   | --- | --- |
+   | `SPACES_ENDPOINT` | Regional endpoint for the bucket, such as `https://tor1.digitaloceanspaces.com` for Toronto |
+   | `SPACES_BUCKET` | Bucket name |
+   | `SPACES_ACCESS_KEY_ID` | Bucket-scoped access key ID |
+   | `SPACES_SECRET_ACCESS_KEY` | Matching secret |
+
+   Keep the template's S3 signing defaults. [Image API settings](services/image-api/README.md)
+
+5. **Start the app and initialize PostgreSQL.** Run `./install.sh`. It builds the app, starts PostgreSQL in Docker, applies pending SQL migrations, seeds a fresh database, and waits for the frontend and all five APIs. Once it prints `Open http://localhost:5180`, open [localhost:5180](http://localhost:5180). Rerun `./install.sh` after pulling updates. Run `./install.sh --stop` to stop the stack and retain its database volume.
+
+6. **Verify the running app.** Open a regular and a private browser window side by side. Browse **Explore** while signed out, then register a separate organizer and attendee account. Verify both email addresses and finish both profiles. Seeded profiles provide sample data, so use the accounts you registered to sign in.
+
+   1. **Create and discover.** As organizer, post a future event with a unique title and a JPEG, PNG, or WebP cover up to 5 MB. As attendee, find it in **Explore** using the matching city and confirm the cover loads. Only the organizer should see **Edit event**.
+   2. **Join and chat.** As attendee, select **Going** and open event chat. Exchange messages with the organizer. Each message should appear in the other window without a refresh.
+   3. **Receive an alert.** Change the location as organizer. In the attendee window, open the live alert and check the new location. Reload **Notifications** and confirm the alert is still listed.
+   4. **Check the profile.** Switch the attendee's RSVP to **Interested**, save a bio edit, and reopen **My profile**. Confirm the updated bio and listing under **Interested in**. **Past events** requires a **Going** RSVP for an event that has already ended.
+
+**Troubleshooting.** If startup fails, run `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`. The APIs expose `/health` on Docker ports 14001–14005. For sign-in issues, check that the Firebase project IDs match and `localhost` is authorized. For missing covers, check the Spaces endpoint, bucket, and key permissions.
 
 **Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
 
-### Step 6. Verify the running app
-
-Use two independent browser sessions and register two accounts through Firebase. Verify their email addresses and complete their profiles. Seeded profiles populate example listings and history. Account workflows use the Firebase accounts you register.
-
-| Workflow | Action and expected result |
-| --- | --- |
-| Authentication and discovery | Browse Explore while signed out. Sign in as the attendee and open an event. The attendee can RSVP, and organizer edit controls are available in the owner's session. |
-| Event creation and storage | As organizer, post a future event with a unique title and a JPEG, PNG, or WebP cover up to 5 MB. Find it in Explore from the attendee session and confirm the cover loads there. |
-| Live chat and alerts | Mark **Going**, open event chat, and exchange messages. Confirm both arrive without a refresh. Change the event location as organizer, then open the attendee's live alert. It should show the new location, and the alert should remain in the inbox after reload. |
-| Profile and history | Save a bio edit and confirm it survives reload. Switch the new event to **Interested** and check **Interested in**. A **Going** RSVP for a past event appears under **Past events**. |
-
-If startup fails, check `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`. Each API exposes `/health` on Docker ports 14001–14005. For cloud failures, check the Firebase project match and authorized domains, or the Spaces endpoint and key permissions.
-
-### Native development and automated checks
-
-With Node.js 24, PostgreSQL, and `psql` installed, run `./install.sh --cloud` to generate `.env.local-install`. Fill in the same Firebase and Spaces settings and rerun the command with PostgreSQL running. Open [http://localhost:5173](http://localhost:5173). Set `DATABASE_URL` in the native environment file if your local role or database differs from the installer default. [Database setup](database/README.md)
-
-Run `pnpm build`, `pnpm typecheck`, and `pnpm test:unit` with the pinned workspace dependencies installed. The browser suites document isolated PostgreSQL setup, Chromium installation, and emulator requirements. The credentialed Spaces check verifies the real signed download independently. [Browser checks](apps/web/E2E.md) · [Real-time checks](docs/realtime-testing.md) · [Spaces verification](docs/spaces-roundtrip-verification.md)
+**Optional developer checks.** To run without Docker, start local PostgreSQL, install Node.js 24 and `psql`, run `./install.sh --cloud`, fill in the generated `.env.local-install`, and rerun the command. Set `DATABASE_URL` there if your local connection differs from the default. The app opens at [localhost:5173](http://localhost:5173). For automated verification, follow the browser, real-time, and cloud test guides. [Browser checks](apps/web/E2E.md) · [Real-time checks](docs/realtime-testing.md) · [Spaces verification](docs/spaces-roundtrip-verification.md)
 
 ## Deployment Information
 
