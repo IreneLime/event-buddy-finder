@@ -58,7 +58,7 @@ export function AddressAutocomplete({
   const [options, setOptions] = useState<AddressOption[]>([])
   const [open, setOpen] = useState(false)
   const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [status, setStatus] = useState('')
   const [active, setActive] = useState(-1)
   const [shouldSearch, setShouldSearch] = useState(false)
   const query = value.trim()
@@ -68,28 +68,33 @@ export function AddressAutocomplete({
       setOptions([])
       setOpen(false)
       setLoading(false)
-      setError('')
+      setStatus('')
       return
     }
     const controller = new AbortController()
     const timer = window.setTimeout(async () => {
       setLoading(true)
-      setError('')
+      setStatus('')
       const [lat, lon] = cityCenters[city] ?? cityCenters.Toronto
-      const params = new URLSearchParams({ q: `${query}, ${city}, Ontario, Canada`, limit: '6', lat: String(lat), lon: String(lon), lang: 'en' })
+      const params = new URLSearchParams({
+        q: query, countrycode: 'CA', limit: '6', lat: String(lat), lon: String(lon), lang: 'en',
+      })
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
       try {
-        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal: controller.signal })
+        const response = await fetch(`https://photon.komoot.io/api/?${params}`, { signal })
         if (!response.ok) throw new Error('Address search is temporarily unavailable.')
         const result = await response.json() as PhotonResponse
+        if (controller.signal.aborted) return
         const nextOptions = (result.features ?? []).map(formatOption).filter((item): item is AddressOption => Boolean(item))
+        if (!nextOptions.length) setStatus('No matching addresses. Try a street address or a more specific venue name.')
         setOptions(nextOptions)
         setOpen(true)
         setActive(-1)
-      } catch (searchError) {
+      } catch {
         if (controller.signal.aborted) return
         setOptions([])
         setOpen(false)
-        setError(searchError instanceof Error ? searchError.message : 'Could not search addresses. Please try again.')
+        setStatus('Address search is temporarily unavailable. Check your connection or try again.')
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
@@ -97,12 +102,12 @@ export function AddressAutocomplete({
     return () => { window.clearTimeout(timer); controller.abort() }
   }, [city, query, shouldSearch])
 
-  function choose(option: AddressOption) {
-    onSelect(option)
+  function choose({ locationName, address, latitude, longitude }: AddressOption) {
+    onSelect({ locationName, address, latitude, longitude })
     setShouldSearch(false)
     setOpen(false)
     setOptions([])
-    setError('')
+    setStatus('')
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
@@ -115,13 +120,13 @@ export function AddressAutocomplete({
   return <div className="space-y-1.5">
     <div className="relative">
       <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400" aria-hidden="true" />
-      <Input aria-label="Search for an event address" aria-autocomplete="list" aria-expanded={open && options.length > 0} aria-controls="event-address-options" role="combobox" autoComplete="off" className="pl-10 pr-10" placeholder="Type a venue or street address…" value={value} disabled={disabled} onKeyDown={onKeyDown} onChange={(event) => { onChange(event.target.value); setShouldSearch(true); setOpen(false) }} />
+      <Input aria-label="Search for an event address" aria-autocomplete="list" aria-expanded={open && options.length > 0} aria-controls="event-address-options" role="combobox" autoComplete="off" className="pl-10 pr-10" placeholder="Type a venue or street address…" value={value} disabled={disabled} onKeyDown={onKeyDown} onChange={(event) => { onChange(event.target.value); setShouldSearch(true); setOpen(false); setOptions([]); setActive(-1); setStatus('') }} />
       {loading && <LoaderCircle size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 animate-spin text-brand-700" aria-label="Searching addresses" />}
       {!loading && open && options.length > 0 && <ul id="event-address-options" role="listbox" aria-label="Address suggestions" className="absolute inset-x-0 top-full z-30 mt-1 max-h-64 overflow-y-auto rounded-xl border border-stone-200 bg-white p-1 shadow-xl">
         {options.map((option, index) => <li key={option.key} role="presentation"><button type="button" role="option" aria-selected={active === index} onMouseDown={(event) => event.preventDefault()} onClick={() => choose(option)} onMouseEnter={() => setActive(index)} className={`flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left text-sm ${active === index ? 'bg-brand-50 text-brand-900' : 'text-stone-700 hover:bg-stone-50'}`}><MapPin size={15} className="mt-0.5 shrink-0 text-brand-700" /><span className="min-w-0"><span className="block font-semibold">{option.locationName}</span><span className="mt-0.5 block text-xs text-stone-500">{option.address}</span></span></button></li>)}
       </ul>}
     </div>
-    {error && <p role="status" className="text-xs text-amber-700">{error}</p>}
+    {status && <p role="status" className="text-xs text-amber-700">{status}</p>}
     <p className="text-[11px] text-stone-400">Choose a suggestion to place an accurate map pin. Search results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="underline underline-offset-2">OpenStreetMap contributors</a>.</p>
   </div>
 }
