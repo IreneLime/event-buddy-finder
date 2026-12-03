@@ -86,19 +86,6 @@ For event updates and cancellations, a PostgreSQL trigger inserts alerts in the 
 - [Chat and Notifications API](services/chat-api/README.md)
 - [Image API](services/image-api/README.md)
 
-These public requests search scheduled Toronto listings and list supported categories in native mode. The search matches event text and location fields. The Docker deployment exposes the Events API on port `14001`.
-
-```sh
-curl --get 'http://localhost:4001/events' \
-  --data-urlencode 'city=Toronto' \
-  --data-urlencode 'search=walk' \
-  --data-urlencode 'page=1' \
-  --data-urlencode 'limit=10'
-curl 'http://localhost:4001/categories'
-```
-
-The event collection returns `items`, `page`, `limit`, and `total`. Protected browser requests attach the Firebase ID token as a bearer credential. Event creation uses `POST /events`, while a change of attendance uses `PUT /events/:id/participation` with a body such as `{"status":"interested"}`. Event cover uploads use a separate multipart request to `POST /events/:id/image` on the Image API, with the file in the `image` field.
-
 ## Features
 
 
