@@ -31,45 +31,17 @@ The end-to-end objective was a two-account workflow. An organizer publishes an e
 
 ## Technical Stack and Architecture
 
-Event Buddy Finder follows **Option B**, with a React single-page application and a separate Node.js and Express backend, both written in TypeScript. The backend has five services organized by responsibility and one shared PostgreSQL database. Firebase Authentication provides user identity, DigitalOcean Spaces stores images, and Socket.IO delivers live chat and event alerts.
+Event Buddy Finder uses a React single-page application and a separate Express backend running on Node.js. Both are written in TypeScript. The backend has five services organized by responsibility and one shared PostgreSQL database. Firebase Authentication provides user identity, DigitalOcean Spaces stores images, and Socket.IO delivers live chat and event alerts.
 
-```mermaid
-flowchart LR
-    Web["React and TypeScript"]
-    Firebase["Firebase Authentication"]
-    DB[("PostgreSQL")]
-    Spaces[("DigitalOcean Spaces")]
-    Tiles["OpenStreetMap tiles"]
-    subgraph API["Node.js backend · Express and TypeScript"]
-        Auth["Auth API"]
-        Users["User API"]
-        Events["Events API"]
-        Chat["Chat API"]
-        Images["Image API"]
-    end
-    Web <-->|"Sign-in and ID token"| Firebase
-    Web -->|"Map tiles"| Tiles
-    Web -->|"HTTP profiles and history"| Users
-    Web -->|"HTTP events and RSVPs"| Events
-    Web <-->|"HTTP history and inbox · Socket.IO updates"| Chat
-    Web <-->|"HTTP upload and signed URL request"| Images
-    Web -->|"Signed image download"| Spaces
-    Auth -->|"Firebase Admin verification"| Firebase
-    Events -->|"Firebase Admin verification"| Firebase
-    Users -->|"Verify identity"| Auth
-    Chat -->|"Verify identity"| Auth
-    Images -->|"Verify identity"| Auth
-    Users <-->|"Profiles and history"| DB
-    Events <-->|"Events and attendance"| DB
-    Chat <-->|"Membership, messages and inbox"| DB
-    DB -->|"LISTEN / NOTIFY"| Chat
-    Images <-->|"Ownership and image keys"| DB
-    Images <-->|"S3-compatible API"| Spaces
-```
+![Event Buddy Finder architecture showing the React frontend, five Express APIs, Firebase Authentication, PostgreSQL, DigitalOcean Spaces, and OpenStreetMap](images/final-report-architecture.png)
 
-### Frontend and service interfaces
+### Frontend
 
-The frontend in `apps/web` uses **Vite** for development and builds, **React Router** for navigation, and **Tailwind CSS** for styling. Explore renders event records as cards, a calendar, or an interactive **Leaflet** map with **OpenStreetMap** tiles. The Firebase Web SDK handles browser sign-in, and the Socket.IO client receives messages and notifications. Shared React state keeps the bell count and inbox in sync when alerts arrive. A **pnpm** workspace contains the web app, APIs, and shared TypeScript contracts. Services validate incoming data at runtime, including Zod request schemas in the Events, User, and Image APIs.
+The frontend in `apps/web` uses **Vite** for development and builds, **React Router** for navigation, and **Tailwind CSS** for styling. Explore renders event records as cards, a calendar, or an interactive **Leaflet** map with **OpenStreetMap** tiles. The Firebase Web SDK handles browser sign-in, and the Socket.IO client receives messages and notifications. Shared React state keeps the bell count and inbox in sync when alerts arrive.
+
+### Backend services
+
+The Node.js backend runs five Express APIs. A **pnpm** workspace contains the web app, APIs, and shared TypeScript contracts. Services validate incoming data at runtime, including Zod request schemas in the Events, User, and Image APIs.
 
 | Service | Responsibility |
 | --- | --- |
