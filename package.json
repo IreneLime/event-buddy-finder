@@ -21,6 +21,8 @@
     "publish:demo-images": "pnpm --filter @event-buddy/image-api exec tsx scripts/publish-demo-images.ts --keep",
     "check:demo-images": "pnpm --filter @event-buddy/image-api exec tsx scripts/publish-demo-images.ts --cleanup",
     "test:e2e": "pnpm --filter @event-buddy/web test:e2e",
+    "build:render": "VITE_EVENTS_API_URL=/api/events VITE_USERS_API_URL=/api/users VITE_IMAGE_API_URL=/api/images VITE_CHAT_API_URL=/api/chat pnpm build",
+    "start:render": "node --import tsx deploy/render/start.mjs",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck && pnpm typecheck:e2e",
     "test:realtime": "pnpm --filter @event-buddy/chat-api test && pnpm --filter @event-buddy/web test",
@@ -38,5 +40,8 @@
     "pg": "8.23.1",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "express": "^5.3.0"
   }
 }

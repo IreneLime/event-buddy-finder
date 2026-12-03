@@ -1,4 +1,4 @@
-import { createServer } from 'node:http'
+import { createServer, type Server as HttpServer } from 'node:http'
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type RequestHandler } from 'express'
 import { Server } from 'socket.io'
@@ -13,6 +13,7 @@ import { EventChatAccess, type EventMembershipSource } from './event-membership.
 import type { ChatPersistence } from './postgres-chats.js'
 
 interface ServerOptions {
+  httpServer?: HttpServer
   devMode?: boolean
   webOrigin?: string
   store?: MemoryChatStore
@@ -32,7 +33,7 @@ export function createChatServer(options: ServerOptions = {}) {
   const verify = options.verifyIdentity ?? demoIdentity
   const origin = options.webOrigin ?? 'http://localhost:5173'
   const app = express()
-  const httpServer = createServer(app)
+  const httpServer = options.httpServer ?? createServer(app)
   const io = new Server<ChatClientEvents, ChatServerEvents>(httpServer, { cors: { origin }, maxHttpBufferSize: 16_384 })
   const room = (userId: string) => `user:${userId}`
   const changed = (userIds: Iterable<string>) => {

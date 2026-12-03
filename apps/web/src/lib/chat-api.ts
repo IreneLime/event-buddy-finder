@@ -57,7 +57,7 @@ export type ChatApi = ReturnType<typeof createChatApi>
 export type ChatSocket = Socket<ChatServerEvents, ChatClientEvents>
 
 export function createChatSocket(userId: string | undefined): ChatSocket {
-  return io(origin, { autoConnect: false, forceNew: true, auth: (callback) => {
+  return io(origin.startsWith('/') ? window.location.origin : origin, { autoConnect: false, forceNew: true, auth: (callback) => {
     identity(userId).then(callback).catch(() => callback({}))
   } })
 }
