@@ -51,9 +51,7 @@ The **Node.js** backend runs five **Express** APIs written in **TypeScript**. Th
 | Chat API | Checks conversation access, persists messages, serves history and the inbox over HTTP, and delivers updates over Socket.IO. |
 | Image API | Receives multipart uploads through Multer, checks ownership and file contents and size, and uses the shared storage package to access Spaces. |
 
-The service split let the team develop against shared contracts. It also adds startup configuration and requires coordination when a schema change affects several services.
-
-The Chat API saves messages before acknowledging and broadcasting them over **Socket.IO**. Event-chat access depends on event ownership and current RSVP state. Withdrawing an RSVP revokes attendee access even on an existing connection. Direct messaging requires the recipient to accept the request. [Chat API](services/chat-api/README.md) · [Chat membership tests](services/chat-api/tests/event-membership.test.ts)
+The Chat API uses **Socket.IO** to deliver chat messages and event notifications in real time, without a page refresh. It checks event-chat access against the current RSVP and saves messages to PostgreSQL before broadcasting them. Withdrawing an RSVP revokes attendee access even on an open connection. [Chat API](services/chat-api/README.md) · [Chat membership tests](services/chat-api/tests/event-membership.test.ts)
 
 ### Final PostgreSQL schema
 
