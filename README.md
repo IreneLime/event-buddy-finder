@@ -188,8 +188,6 @@ Run all commands from the repository root, where `install.sh` and `.env.example`
 
 **Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
 
-**Optional developer checks.** To run without Docker, start local PostgreSQL, install Node.js 24 and `psql`, run `./install.sh --cloud`, fill in the generated `.env.local-install`, and rerun the command. Set `DATABASE_URL` there if your local connection differs from the default. The app opens at [localhost:5173](http://localhost:5173). For automated verification, follow the browser, real-time, and cloud test guides. [Browser checks](apps/web/E2E.md) · [Real-time checks](docs/realtime-testing.md) · [Spaces verification](docs/spaces-roundtrip-verification.md)
-
 ## Deployment Information
 
 The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
