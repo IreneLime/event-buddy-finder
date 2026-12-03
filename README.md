@@ -182,12 +182,7 @@ Run all commands from the repository root, where `install.sh` and `.env.example`
 
 5. **Start the app and initialize PostgreSQL.** Run `./install.sh`. It builds the app, starts PostgreSQL in Docker, applies pending SQL migrations, seeds a fresh database, and waits for the frontend and all five APIs. Once it prints `Open http://localhost:5180`, open [localhost:5180](http://localhost:5180). Rerun `./install.sh` after pulling updates. Run `./install.sh --stop` to stop the stack and retain its database volume.
 
-6. **Verify the running app.** Open a regular and a private browser window side by side. Browse **Explore** while signed out, then register a separate organizer and attendee account. Verify both email addresses and finish both profiles. Seeded profiles provide sample data, so use the accounts you registered to sign in.
-
-   1. **Create and discover.** As organizer, post a future event with a unique title and a JPEG, PNG, or WebP cover up to 5 MB. As attendee, find it in **Explore** using the matching city and confirm the cover loads. Only the organizer should see **Edit event**.
-   2. **Join and chat.** As attendee, select **Going** and open event chat. Exchange messages with the organizer. Each message should appear in the other window without a refresh.
-   3. **Receive an alert.** Change the location as organizer. In the attendee window, open the live alert and check the new location. Reload **Notifications** and confirm the alert is still listed.
-   4. **Check the profile.** Switch the attendee's RSVP to **Interested**, save a bio edit, and reopen **My profile**. Confirm the updated bio and listing under **Interested in**. **Past events** requires a **Going** RSVP for an event that has already ended.
+6. **Verify the running app.** Open **Explore** at [localhost:5180](http://localhost:5180) and confirm that the sample events load. For an end-to-end check of Firebase, Spaces, PostgreSQL, and Socket.IO, follow the [two-account walkthrough](#two-account-walkthrough). Confirm that the attendee can find the new event and load its cover, that chat messages and event alerts arrive without a refresh, and that the alert remains in the inbox after reloading.
 
 **Troubleshooting.** If startup fails, run `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`. The APIs expose `/health` on Docker ports 14001–14005. For sign-in issues, check that the Firebase project IDs match and `localhost` is authorized. For missing covers, check the Spaces endpoint, bucket, and key permissions.
 
