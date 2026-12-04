@@ -253,9 +253,9 @@ The `pnpm test:realtime` command runs focused chat and frontend tests. The `pnpm
 
 ## Deployment Information
 
-The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
+The application is deployed as a single Render web service connected to a managed cloud PostgreSQL database, Firebase Authentication, and DigitalOcean Spaces. The Render service serves the compiled React application and mounts the Auth, User, Events, Chat, and Image APIs under the same public origin. All backend services use the same deployed database so event, profile, participation, chat, notification, and image-reference data remain consistent.
 
-Compose binds the web app to loopback on port 5180 and the APIs to loopback on ports 14001 through 14005. PostgreSQL stays on the internal network and stores data in a named volume across stops and rebuilds. Startup checks cover the web app and all five APIs. The local setup uses one Chat API instance to publish notifications. Multiple instances would require coordination to route each alert to the correct clients.
+Render provides the public origin and database connection through environment variables. The repository also retains Docker and native local-development options for reproducible setup and testing. Docker is available at [localhost:5180](http://localhost:5180), while the native installation defaults to [localhost:5173](http://localhost:5173). [Local deployment guide](docs/deployment/README.md)
 
 ## AI Assistance and Verification
 
@@ -291,7 +291,7 @@ Through this project, the team learned how an idea becomes an integrated web app
 
 The team also identified improvements for future projects. Integration and testing should occur in smaller, more frequent steps. For example, design or database schema changes introduced during development can affect already-implemented APIs, services, and frontend components. Regular design reviews and early end-to-end testing would help the team identify these effects sooner.
 
-Future work could include migrating PostgreSQL to a managed cloud database and expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
+Future work could include expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
 
 ## Video Demo
 
