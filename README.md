@@ -190,9 +190,7 @@ Run all commands from the repository root, where `install.sh` and `.env.example`
 
 ## Deployment Information
 
-[Open the live Event Buddy Finder app](https://event-buddy-finder-zqiu.onrender.com/). A single Render Node.js web service serves the React frontend, five Express APIs, and Socket.IO from the same public URL. The service connects to a separate Render PostgreSQL database, uses Firebase Authentication for sign-in, and stores images in DigitalOcean Spaces.
-
-For local setup, follow the [Development Guide](#development-guide).
+[Open Event Buddy Finder](https://event-buddy-finder-zqiu.onrender.com/). Render hosts the app and its PostgreSQL database. Firebase handles sign-in, and DigitalOcean Spaces stores images.
 
 ## AI Assistance and Verification
 
