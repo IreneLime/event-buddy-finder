@@ -190,9 +190,9 @@ Run all commands from the repository root, where `install.sh` and `.env.example`
 
 ## Deployment Information
 
-The documented deployment runs the app and PostgreSQL locally, with managed Firebase Authentication and DigitalOcean Spaces. Docker applies database migrations before starting the application. The app is available at [localhost:5180](http://localhost:5180) with Docker or [localhost:5173](http://localhost:5173) with the native install. [Deployment guide](docs/deployment/README.md)
+[Open the live Event Buddy Finder app](https://event-buddy-finder-zqiu.onrender.com/). A single Render Node.js web service serves the React frontend, five Express APIs, and Socket.IO from the same public URL. The service connects to a separate Render PostgreSQL database, uses Firebase Authentication for sign-in, and stores images in DigitalOcean Spaces.
 
-Compose binds the web app to loopback on port 5180 and the APIs to loopback on ports 14001 through 14005. PostgreSQL stays on the internal network and stores data in a named volume across stops and rebuilds. Startup checks cover the web app and all five APIs. The local setup uses one Chat API instance to publish notifications. Multiple instances would require coordination to route each alert to the correct clients.
+For local setup, follow the [Development Guide](#development-guide).
 
 ## AI Assistance and Verification
 
