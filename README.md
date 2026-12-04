@@ -143,48 +143,14 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ## Development Guide
 
-### Set up and verify with Docker
+1. **Start Docker.** Install Node.js and start Docker Desktop or Docker Engine with Compose.
+2. **Create your settings file.** From the repository root, run `cp .env.example .env` if `.env` does not already exist. Use the course credentials to fill in the settings below. Keep `.env` and the Firebase Admin JSON out of Git.
+3. **Configure Firebase.** Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID` from the Firebase web app. Set `GOOGLE_APPLICATION_CREDENTIALS` to the absolute path to the Admin JSON from the same project. The project must have **Email/Password** sign-in enabled and `localhost` authorized.
+4. **Configure DigitalOcean Spaces.** Set `SPACES_ENDPOINT` to the bucket's regional endpoint and fill in `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. Use a bucket key with read, write, and delete access. Keep the template's signing defaults.
+5. **Run `./install.sh` and open [localhost:5180](http://localhost:5180).** The installer builds the app, starts PostgreSQL, applies migrations, and loads sample data on a fresh database. Run `./install.sh --stop` to stop the app and keep its data.
+6. **Verify the app.** Check that **Explore** shows sample events. Follow the [two-account walkthrough](#two-account-walkthrough) to confirm the attendee can load an uploaded cover, receive chat messages and event alerts without refreshing, and find the saved alert after reloading the inbox.
 
-**Quick start for graders.** With Docker running and Node.js installed, copy `.env.example` to `.env` and fill in the Firebase and DigitalOcean Spaces settings using the course credential handoff. From the repository root, run `./install.sh` and open [http://localhost:5180](http://localhost:5180). The installer builds the app, starts the APIs and PostgreSQL, applies migrations, and loads sample events on a fresh database. You can browse those events immediately. Sign in with a verified Firebase account to try posting, RSVP, chat, and alerts.
-
-Run all commands from the repository root, where `install.sh` and `.env.example` are located.
-
-1. **Install prerequisites.** Install Node.js and start Docker Desktop or Docker Engine with Compose. Confirm all three commands succeed before continuing.
-
-   ```sh
-   node --version
-   docker compose version
-   docker info
-   ```
-
-2. **Create the local environment file.** If `.env` is missing, run `cp .env.example .env`. Edit the existing file on later runs. Keep the completed file, Admin JSON, and Spaces secret outside Git.
-
-3. **Configure Firebase.** In the team's Firebase project, confirm that Authentication has **Email/Password** enabled and `localhost` in its authorized domains. Under the project's web app settings, copy the configuration values into `.env`:
-
-   | Firebase web app value | Setting in `.env` |
-   | --- | --- |
-   | `apiKey` | `VITE_FIREBASE_API_KEY` |
-   | `authDomain` | `VITE_FIREBASE_AUTH_DOMAIN` |
-   | `projectId` | `VITE_FIREBASE_PROJECT_ID` |
-
-   Save the Firebase Admin service-account JSON from the same project somewhere readable outside the repository. Set `GOOGLE_APPLICATION_CREDENTIALS` to the full path **including the filename**, for example `GOOGLE_APPLICATION_CREDENTIALS="/path/to/firebase-admin.json"`. Docker mounts the file read-only.
-
-4. **Configure DigitalOcean Spaces.** Use a private Space and a key with read, write, and delete access to that bucket. Set these four values in `.env`:
-
-   | Setting | Value |
-   | --- | --- |
-   | `SPACES_ENDPOINT` | Regional endpoint for the bucket, such as `https://tor1.digitaloceanspaces.com` for Toronto |
-   | `SPACES_BUCKET` | Bucket name |
-   | `SPACES_ACCESS_KEY_ID` | Bucket-scoped access key ID |
-   | `SPACES_SECRET_ACCESS_KEY` | Matching secret |
-
-   Keep the template's S3 signing defaults. [Image API settings](services/image-api/README.md)
-
-5. **Start the app and initialize PostgreSQL.** Run `./install.sh`. It builds the app, starts PostgreSQL in Docker, applies pending SQL migrations, seeds a fresh database, and waits for the frontend and all five APIs. Once it prints `Open http://localhost:5180`, open [localhost:5180](http://localhost:5180). Rerun `./install.sh` after pulling updates. Run `./install.sh --stop` to stop the stack and retain its database volume.
-
-6. **Verify the running app.** Open **Explore** at [localhost:5180](http://localhost:5180) and confirm that the sample events load. For an end-to-end check of Firebase, Spaces, PostgreSQL, and Socket.IO, follow the [two-account walkthrough](#two-account-walkthrough). Confirm that the attendee can find the new event and load its cover, that chat messages and event alerts arrive without a refresh, and that the alert remains in the inbox after reloading.
-
-**Troubleshooting.** If startup fails, run `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`. The APIs expose `/health` on Docker ports 14001–14005. For sign-in issues, check that the Firebase project IDs match and `localhost` is authorized. For missing covers, check the Spaces endpoint, bucket, and key permissions.
+If startup fails, check the installer output or run `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`.
 
 **Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
 
