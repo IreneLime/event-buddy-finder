@@ -303,7 +303,7 @@ Through this project, the team learned how an idea becomes an integrated web app
 
 The team also identified improvements for future projects. Integration and testing should occur in smaller, more frequent steps. For example, design or database schema changes introduced during development can affect already-implemented APIs, services, and frontend components. Regular design reviews and early end-to-end testing would help the team identify these effects sooner.
 
-Future work could include deploying the application, migrating PostgreSQL to a managed cloud database, and expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
+Future work could include migrating PostgreSQL to a managed cloud database and expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
 
 ## Video Demo
 
