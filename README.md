@@ -2,6 +2,21 @@
 
 Event Buddy Finder is a social event-discovery platform for people across the Greater Toronto Area who want to explore local events and connect with others who share their interests. Users can browse a shared calendar and discover events by category, location, attendance, and other details. They can track events that interest them, join event-specific group chats, and directly message others with similar plans and interests.
 
+## Table of Contents
+
+- [Team Information](#team-information)
+- [Motivation](#motivation)
+- [Objectives](#objectives)
+- [Technical Stack and Architecture](#technical-stack-and-architecture)
+- [Features](#features)
+- [User Guide](#user-guide)
+- [Development Guide](#development-guide)
+- [Deployment Information](#deployment-information)
+- [AI Assistance and Verification](#ai-assistance-and-verification)
+- [Individual Contributions](#individual-contributions)
+- [Lessons Learned and Concluding Remarks](#lessons-learned-and-concluding-remarks)
+- [Video Demo](#video-demo)
+
 ## Team Information
 
 
