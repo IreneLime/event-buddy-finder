@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { after, afterEach, before, beforeEach, describe, test } from 'node:test'
+import { setTimeout as delay } from 'node:timers/promises'
 import pg from 'pg'
 import { io, type Socket } from 'socket.io-client'
 import { createChatServer } from '../../chat-api/src/app.js'
@@ -297,6 +298,72 @@ describe('persistent real-time event notifications', { skip: !process.env.TEST_D
     )
     assert.equal(changed.error, 'Validation failed')
     assert.deepEqual(changed.details.fieldErrors.startsAt, ['startsAt must be in the future'])
+  })
+
+  test('creates and edits event times by instant across UTC offsets', async () => {
+    const day = new Date(Date.now() + 48 * 60 * 60_000).toISOString().slice(0, 10)
+    const input = {
+      title: 'Offset validation', description: 'An event with mixed time offsets.', locationName: 'Toronto',
+      startsAt: day + 'T15:00:00Z',
+    }
+    const created = await eventApi('/events', 'POST', { ...input, endsAt: day + 'T11:00:00-05:00' }, 'mina', 201)
+    assert.equal(created.endsAt, day + 'T16:00:00.000Z')
+    const invalidCreate = await eventApi('/events', 'POST', {
+      ...input, startsAt: day + 'T10:00:00-05:00', endsAt: day + 'T14:00:00Z',
+    }, 'mina', 400)
+    assert.deepEqual(invalidCreate.details.fieldErrors.endsAt, ['endsAt must be after startsAt'])
+
+    const path = '/events/' + created.id
+    const edited = await eventApi(path, 'PATCH', { endsAt: day + 'T12:00:00-05:00' })
+    assert.equal(edited.endsAt, day + 'T17:00:00.000Z')
+    const invalidEdit = await eventApi(path, 'PATCH', { endsAt: day + 'T18:00:00+03:00' }, 'mina', 400)
+    assert.equal(invalidEdit.error, 'endsAt must be after startsAt')
+    const editedBoth = await eventApi(path, 'PATCH', {
+      startsAt: day + 'T17:00:00Z', endsAt: day + 'T13:00:00-05:00',
+    })
+    assert.equal(editedBoth.endsAt, day + 'T18:00:00.000Z')
+    await eventApi(path, 'PATCH', {
+      startsAt: day + 'T17:00:00.000001Z', endsAt: day + 'T12:00:00.000002-05:00',
+    })
+    await eventApi(path, 'PATCH', { endsAt: day + 'T12:00:00.000003-05:00' })
+    await eventApi(path, 'PATCH', { endsAt: day + 'T12:00:00.000001-05:00' }, 'mina', 400)
+    await database.query('DELETE FROM events WHERE id = $1', [created.id])
+  })
+
+  test('only one concurrent RSVP can take the last spot', async () => {
+    // The fixture already has two people going.
+    await database.query('UPDATE events SET capacity = 3 WHERE id = $1', [eventId])
+    const path = '/events/' + eventId + '/participation'
+    const gate = await database.connect()
+    let requests: Promise<Response[]> | undefined
+    try {
+      await gate.query('BEGIN')
+      await gate.query("SELECT pg_advisory_xact_lock(hashtextextended('event-membership:' || $1::text, 0))", [eventId])
+      requests = Promise.all(['cathy', 'nadia'].map((user) => fetch(eventsOrigin + path, {
+        method: 'PUT', body: JSON.stringify({ status: 'going' }),
+        headers: { Authorization: 'Bearer dev:demo-' + user, 'Content-Type': 'application/json' },
+      })))
+      let waiting = 0
+      const deadline = Date.now() + 3_000
+      do {
+        const result = await database.query<{ count: number }>(`SELECT COUNT(*)::int AS count
+          FROM pg_stat_activity WHERE datname = current_database() AND wait_event = 'advisory'`)
+        waiting = result.rows[0].count
+        if (waiting < 2) await delay(10)
+      } while (waiting < 2 && Date.now() < deadline)
+      assert.equal(waiting, 2)
+    } finally {
+      await gate.query('ROLLBACK')
+      gate.release()
+      await requests
+    }
+    const responses = (await requests!).sort((a, b) => a.status - b.status)
+    assert.deepEqual(responses.map(({ status }) => status), [200, 409])
+    assert.equal((await responses[0].json()).viewerParticipation, 'going')
+    assert.equal((await responses[1].json()).error, 'Event is at capacity')
+    assert.equal((await database.query(
+      "SELECT COUNT(*)::int AS count FROM event_participations WHERE event_id = $1 AND status = 'going'", [eventId],
+    )).rows[0].count, 3)
   })
 
   test('uses endsAt or startsAt as the participation cutoff while still allowing withdrawal', async () => {

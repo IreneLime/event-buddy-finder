@@ -191,6 +191,25 @@ describe('PostgreSQL chat persistence', { skip: !process.env.TEST_DATABASE_URL, 
     assert.deepEqual(dm.messages.items.map((message) => message.id), stored.rows.map((row) => row.id))
   })
 
+  test('deleting a persisted message invalidates participants’ chat previews in demo mode', async () => {
+    await startServer()
+    const conversation = await group()
+    const path = '/conversations/' + conversation.id + '/messages'
+    const previous = await api(path, 'cathy', 'POST', { body: 'Earlier message' }, 201)
+    const latest = await api(path, 'cathy', 'POST', { body: 'Message to delete' }, 201)
+    const alex = await connect('alex')
+    const deleted = once(alex, 'message:deleted', { signal: AbortSignal.timeout(3_000) })
+    const changed = once(alex, 'conversations:changed', { signal: AbortSignal.timeout(3_000) })
+    const response = await fetch(origin + path + '/' + latest.id, {
+      method: 'DELETE', headers: { 'x-demo-user-id': 'cathy' },
+    })
+    assert.equal(response.status, 204)
+    assert.deepEqual(await deleted, [{ conversationId: conversation.id, messageId: latest.id }])
+    await changed
+    const list = await api('/ListGroupChats', 'alex')
+    assert.deepEqual(list.items.find((item: { id: string }) => item.id === conversation.id).lastMessage, previous)
+  })
+
   test('simultaneous reverse requests create one durable two-person direct conversation', async () => {
     await startServer()
     const replies: ConversationDetail[] = await Promise.all(Array.from({ length: 10 }, (_, index) =>

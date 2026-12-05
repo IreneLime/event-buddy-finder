@@ -16,35 +16,7 @@ export async function setParticipation(
   userId: string,
   status: ParticipationStatus,
 ): Promise<EventSummary> {
-  const event = await eventRepository.getEventOwnership(eventId)
-  if (!event) {
-    throw new ApiError(404, 'Event not found')
-  }
-  if (event.status === 'cancelled') {
-    throw new ApiError(400, 'Cannot change participation on a cancelled event')
-  }
-
-  const userExists = await eventRepository.userExists(userId)
-  if (!userExists) {
-    throw new ApiError(400, 'User profile does not exist')
-  }
-
-  const current = await participationRepository.getParticipation(event.id, userId)
-  const participationCutoff = event.ends_at ?? event.starts_at
-  if (participationCutoff.getTime() <= Date.now() && (status !== 'withdrawn' || !current)) {
-    throw new ApiError(400, 'Cannot change participation on an ended event')
-  }
-
-  if (status === 'going' && event.capacity !== null) {
-    if (current?.status !== 'going') {
-      const goingCount = await participationRepository.countGoing(event.id)
-      if (goingCount >= event.capacity) {
-        throw new ApiError(409, 'Event is at capacity')
-      }
-    }
-  }
-
-  await participationRepository.upsertParticipation(event.id, userId, status)
+  await participationRepository.upsertParticipation(eventId, userId, status)
   return getEvent(eventId, userId)
 }
 

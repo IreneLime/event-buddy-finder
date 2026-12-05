@@ -1,4 +1,5 @@
 import { EVENT_CATEGORIES, EVENT_CATEGORY_NAMES } from '@event-buddy/contracts'
+import type { PoolClient } from 'pg'
 
 import { pool } from '../../db/pool.js'
 import { ApiError } from '../../utils/ApiError.js'
@@ -111,20 +112,24 @@ export async function getEventById(
   return result.rows[0]
 }
 
-export async function getEventOwnership(eventId: string): Promise<EventOwnershipRow | undefined> {
-  const result = await pool.query<EventOwnershipRow>(
+export async function getEventOwnership(
+  eventId: string,
+  lockWith?: PoolClient,
+): Promise<EventOwnershipRow | undefined> {
+  const result = await (lockWith ?? pool).query<EventOwnershipRow>(
     `
       SELECT id::text, created_by_user_id, status, starts_at, ends_at, capacity
       FROM events
       WHERE id::text = $1 OR public_id = $1
+      ${lockWith ? 'FOR SHARE' : ''}
     `,
     [eventId],
   )
   return result.rows[0]
 }
 
-export async function userExists(userId: string): Promise<boolean> {
-  const result = await pool.query<{ exists: boolean }>(
+export async function userExists(userId: string, client: Pick<PoolClient, 'query'> = pool): Promise<boolean> {
+  const result = await client.query<{ exists: boolean }>(
     `SELECT EXISTS(SELECT 1 FROM app_users WHERE firebase_uid = $1) AS exists`,
     [userId],
   )
@@ -204,8 +209,26 @@ export async function updateEvent(eventId: string, body: UpdateEventBody, actorU
   try {
     await client.query('BEGIN')
     await client.query("SELECT set_config('app.actor_user_id', $1, true)", [actorUserId])
-    const locked = await client.query<{ status: string }>('SELECT status FROM events WHERE id = $1 FOR UPDATE', [eventId])
-    if (locked.rows[0]?.status === 'cancelled') throw new ApiError(400, 'Cancelled events cannot be updated')
+    const locked = await client.query<Pick<EventOwnershipRow, 'status' | 'starts_at'> & { invalid_end: boolean | null }>(
+      `SELECT status, starts_at,
+         (CASE WHEN $3::boolean THEN $4::timestamptz ELSE ends_at END) <= COALESCE($2::timestamptz, starts_at) AS invalid_end
+       FROM events WHERE id = $1 FOR UPDATE`,
+      [eventId, body.startsAt ?? null, body.endsAt !== undefined, body.endsAt ?? null],
+    )
+    const event = locked.rows[0]
+    if (!event) throw new ApiError(404, 'Event not found')
+    if (event.status === 'cancelled') throw new ApiError(400, 'Cancelled events cannot be updated')
+
+    const currentStart = event.starts_at.getTime()
+    const startsAt = body.startsAt === undefined ? currentStart : Date.parse(body.startsAt)
+    if (startsAt !== currentStart && startsAt <= Date.now()) {
+      throw new ApiError(400, 'Validation failed', {
+        formErrors: [],
+        fieldErrors: { startsAt: ['startsAt must be in the future'] },
+      })
+    }
+    if (event.invalid_end) throw new ApiError(400, 'endsAt must be after startsAt')
+
     if (body.categoryNames) validateCategoryNames(body.categoryNames)
 
     const columns: Record<string, string> = {
