@@ -381,7 +381,7 @@ pnpm test:unit
 
 The Chromium end-to-end suite is an optional isolated test. It uses a disposable PostgreSQL database and Firebase Auth Emulator test accounts; it does not verify real Firebase sign-in or upload images to Spaces. See [browser test setup](apps/web/E2E.md) for its database and Java prerequisites. Real Firebase and Spaces image behavior is covered by the [recorded cloud round-trip check](docs/spaces-roundtrip-verification.md).
 
-**Credential handoff pending.** The team submits the password-protected ZIP to TA Xindan Zhang and sends the password separately. After sending both emails, update this line to **Credentials sent to TA**. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#source-code)
+**Credentials sent to TA**
 
 ## Deployment Information
 
