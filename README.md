@@ -1,6 +1,6 @@
 # Event Buddy Finder
 
-Event Buddy Finder is a web application for discovering events and meeting other attendees in the Greater Toronto Area (GTA). Visitors can browse public listings. Registered users can RSVP, coordinate in event chats, and publish their own events.
+Event Buddy Finder is a social event-discovery platform for people across the Greater Toronto Area who want to explore local events and connect with others who share their interests. Users can browse a shared calendar and discover events by category, location, attendance, and other details. They can track events that interest them, join event-specific group chats, and directly message others with similar plans and interests.
 
 ## Team Information
 
@@ -15,33 +15,52 @@ Event Buddy Finder is a web application for discovering events and meeting other
 
 ## Motivation
 
-People often discover an event before they know anyone who plans to attend. Friends may be unavailable or have different interests, and attending an unfamiliar activity alone can be a barrier. The project gives attendees a way to connect through the listing and organizers a place to answer questions and share updates.
+The team chose this project after identifying a gap between discovering events and finding people with similar interests to attend them with. We wanted to explore how a centralized platform could connect these activities and make attending unfamiliar events feel more approachable.
 
-A guest can check a pottery workshop's date and location before registering, then join its chat to arrange where to meet. If an organizer moves the meeting point for a neighbourhood walk, attendees can retrieve the update from their inbox even if they missed the live alert.
+### Problem
+
+Many people who want to explore local events may not want to attend alone, may have friends who do not share the same interests, or may feel uncertain about trying an unfamiliar activity. Interest in an event usually forms at the moment of discovery, yet there is no direct way at that moment to find others who plan to attend.
+
+### Target Users
+
+- **Attendees:** Greater Toronto Area residents who want to try local events but prefer not to attend alone.
+- **Organizers:** Individual users who post and manage event listings.
+
+### Limitations of Existing Approaches
+
+Eventbrite primarily supports event discovery and ticketing, while Bumble For Friends focuses on forming social connections. Neither platform is centered on the combined workflow of discovering a public event and immediately finding and coordinating with other prospective attendees.
+
+![Existing approaches and their gaps](images/existing-approaches.png)
+
+*Figure 1: Comparison of Existing Approaches*
+
+### Why It Is Worth Solving
+
+Event Buddy Finder addresses this gap by bringing event discovery, communication, and companion finding into one centralized platform, where users can join an event's group chat or directly message others interested in attending, creating a clearer path from interest to conversation, planning, and attendance while reducing the social pressure of joining an unfamiliar activity alone. Organizers also gain a direct way to answer questions, share updates, and understand attendee interests, helping them build stronger communities around recurring activities.
 
 ## Objectives
 
-- Support public event discovery through searchable cards, a calendar, and a map.
-- Let organizers manage their own listings and attendees manage their own RSVPs.
-- Support attendee coordination through real-time event chats, direct messages, and a persistent notification inbox.
+Event Buddy Finder was developed with three main objectives:
 
-The initial project scope focuses on individual organizers and attendee coordination. Group-managed events, waitlists, automated matching, recommendations, and payments are outside that scope.
+1. Provide an end-to-end workflow in which users can discover events, mark themselves Interested or Going, and connect with prospective attendees through event group chats and direct messages.
+2. Protect user and event data through Firebase authentication, profile privacy, event ownership checks, and participation-based access control.
+3. Integrate a React frontend, Express services, PostgreSQL, Socket.IO, and private DigitalOcean Spaces storage into a persistent and reproducible system.
 
-The end-to-end objective was a two-account workflow. An organizer publishes an event with a cover image. An attendee finds it, marks interest, and exchanges messages with the organizer. An event change or cancellation then reaches the attendee as both a live and a saved alert. This workflow exercises the course requirements for TypeScript, server-side authorization, relational data, cloud file storage, and real-time communication.
+Successful implementation means that two or more users can complete this workflow across separate sessions while event data, RSVPs, messages, notifications, and image references remain consistent.
 
 ## Technical Stack and Architecture
 
-Event Buddy Finder uses a React single-page application and a separate Express backend running on Node.js. Both are written in TypeScript. The backend has five services organized by responsibility and one shared PostgreSQL database. Firebase Authentication provides user identity, DigitalOcean Spaces stores images, and Socket.IO delivers live chat and event alerts.
+Event Buddy Finder follows **Option B: separate React frontend and Express backend**. We chose this approach to keep the browser UI and server-side business logic in clear, independently testable parts, while using the REST API pattern taught in the course. The tradeoff is that the team must maintain API contracts, local service configuration, and authentication checks across the frontend and backend. Both sides use TypeScript; the backend is organized as five Express services around one PostgreSQL database. Firebase Authentication provides user identity, DigitalOcean Spaces stores images, and Socket.IO delivers live chat and event alerts.
 
 ![Event Buddy Finder architecture showing the React frontend, five Express APIs, Firebase Authentication, PostgreSQL, DigitalOcean Spaces, and OpenStreetMap](images/final-report-architecture.png)
 
 ### Frontend
 
-The frontend in `apps/web` uses **Vite** for development and builds, **React Router** for navigation, and **Tailwind CSS** for styling. Explore renders event records as cards, a calendar, or an interactive **Leaflet** map with **OpenStreetMap** tiles. The Firebase Web SDK handles browser sign-in, and the Socket.IO client receives messages and notifications. Shared React state keeps the bell count and inbox in sync when alerts arrive.
+The frontend in `apps/web` uses **React 19** and **TypeScript**, with **Vite** for development and builds and **React Router** for navigation. **Tailwind CSS** provides responsive styling. Reusable project components use Radix UI primitives and `class-variance-authority` for accessible button variants, alongside shared card, field, input, and badge components. **Lucide** supplies interface icons. Explore renders event records as cards, a calendar, or an interactive **Leaflet** map with **OpenStreetMap** tiles. The Firebase Web SDK handles browser sign-in, and the Socket.IO client receives messages and notifications. Shared React state keeps the bell count and inbox in sync when alerts arrive.
 
 ### Backend services
 
-The **Node.js** backend runs five **Express** APIs written in **TypeScript**. The **pnpm** workspace contains the web app, APIs, and shared request and response types. The Events, User, and Image APIs use **Zod** for runtime request validation.
+The **Node.js** backend runs five **Express 5** APIs written in **TypeScript**. A **pnpm** workspace manages the web app, APIs, and shared request and response contracts. The Events, User, and Image APIs use **Zod** for runtime request validation. REST endpoints handle browsing, profile and event changes, and chat history; Socket.IO is used for messages and alerts that need to arrive while a page is open. This keeps ordinary data access on request/response APIs and uses a persistent socket connection only for live updates.
 
 | Service | Responsibility |
 | --- | --- |
@@ -55,7 +74,7 @@ The Chat API uses **Socket.IO** to deliver chat messages and event notifications
 
 ### Final PostgreSQL schema
 
-The services query one PostgreSQL database using `pg`. SQL migrations define constraints, indexes, and triggers. The database workspace also provides Prisma models and generated types. The final schema has six application tables.
+The services share one **PostgreSQL** database, with `pg` parameterized SQL queries in their repositories. Ordered SQL migrations define constraints, indexes, and triggers. The database workspace also has a **Prisma** schema and generated TypeScript client; Prisma is used by the demo seeding code, while the API repositories currently use `pg` rather than Prisma ORM queries. This keeps migrations and service queries explicit, but means query result types are maintained alongside the SQL. The final schema has six application tables.
 
 | Table | Purpose and key relationships |
 | --- | --- |
@@ -86,34 +105,41 @@ For event updates and cancellations, a PostgreSQL trigger inserts alerts in the 
 - [Chat and Notifications API](services/chat-api/README.md)
 - [Image API](services/image-api/README.md)
 
+These public requests search scheduled Toronto listings and list supported categories through the Docker Events API on port `14001`. The search matches event text and location fields.
+
+```sh
+curl --get 'http://localhost:14001/events' \
+  --data-urlencode 'city=Toronto' \
+  --data-urlencode 'search=walk' \
+  --data-urlencode 'page=1' \
+  --data-urlencode 'limit=10'
+curl 'http://localhost:14001/categories'
+```
+
+The event collection returns `items`, `page`, `limit`, and `total`. Protected browser requests attach the Firebase ID token as a bearer credential. Event creation uses `POST /events`, while a change of attendance uses `PUT /events/:id/participation` with a body such as `{"status":"interested"}`. Event cover uploads use a separate multipart request to `POST /events/:id/image` on the Image API, with the file in the `image` field.
+
 ## Features
 
+### Basic Features
 
-| Feature                      | What the application supports                                                                                                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public event discovery       | Visitors can search by keyword, filter by date, category, city, location, and price, and view results in cards, a monthly calendar, or a map.                                                 |
-| Accounts and profiles        | Users register and verify their email before setting up a profile with a display name, bio, preferred categories, and optional photo. Public profiles show past events marked Going.          |
-| Event management and uploads | Organizers can publish, edit, or cancel their own events and add a venue, date and time, notes, and an optional cover image. The app stores covers and profile photos in DigitalOcean Spaces. |
-| Participation                | Attendees can mark an event Interested or Going, switch between the two, or withdraw. Event details show the combined count of interested and going attendees.                                |
-| Real-time communication      | Attendees can chat in event rooms, request a direct conversation with another user, and return to saved chat history.                                                            |
-| Notifications                | Users receive event update, cancellation, and incoming message alerts. The inbox stores notifications for later, and users can enable browser alerts while the app is open.                   |
+| Feature                       | Description                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User profile management       | After email verification, a user creates a profile with a display name, an optional photo, a short bio, a city, and preferred event categories. Those categories appear on the public profile so other attendees can recognize shared interests. A public profile also lists events the user marked Going. Email, age range, and affiliation stay on the private profile.                                                          |
+| Event discovery and search    | Guests and signed-in users browse paginated listings for a Greater Toronto Area city. They can search by keyword and filter by category, date, location, or price, then switch among cards, a monthly calendar, and a map. Opening a listing shows the venue, time, organizer, cover image, and attendance count.                                                                                                                  |
+| Event creation and management | A verified user can publish, edit, or cancel their own events, including the venue, date and time, category, notes, price, and an optional cover. The Events API records the creator from the authenticated session and allows only that user to edit or cancel the listing. Attendees can mark an event Interested or Going, switch between the two, or withdraw. The detail page counts interested and going attendees together. |
+| File management               | Profile photos and event covers are stored as private objects in DigitalOcean Spaces, and PostgreSQL stores each object key on the related user or event. The image service checks that the caller may upload, validates the file, and returns a temporary signed URL when the app displays the image.                                                                                                                             |
 
+### Advanced Features
 
-The project implements two of the course's advanced features, **authentication and authorization** and **real-time functionality**. It demonstrates them through verified accounts, organizer-only edits, RSVP-based chat access, and live messages and alerts backed by PostgreSQL.
+**1. User Authentication and Authorization**
 
-### Discovery and participation
+Firebase Authentication handles email and password registration, sign-in, and email verification. The browser sends the Firebase ID token with protected requests, and each service applies resource rules from that identity. A user can edit or cancel only events they created. Profile updates and image uploads require a verified email. Event chat is limited to the organizer and attendees currently marked Interested or Going. Withdrawing an RSVP removes that access, including on an already open connection. A direct conversation stays closed until the recipient accepts the request.
 
-Explore shows upcoming events in the selected city. Search matches listing text, venue, address, and categories. The location field narrows results by venue or address, and **Filters** narrows results by date or price. Visitors can sort by soonest, popularity, or price. The calendar groups results by start date. The map pins events with coordinates, and a detail page can show an approximate city map when a listing has only a venue name.
+**2. Real-Time Functionality: Group Chats, Direct Messages, and Notifications**
 
-The event's participant count includes attendees marked **Interested** or **Going**. Either status grants access to event chat, and selecting the active status again withdraws the RSVP. The event's cancellation status is independent of its RSVPs. Cancellation removes the event from scheduled results and keeps the detail page accessible from saved alerts.
+Each event has a group chat where participants can ask questions and coordinate attendance. A user can also request a direct conversation with someone else who is interested, from the event member list or from that person's public profile. When a user sends a message, the Chat API checks permission, saves the message in PostgreSQL, and broadcasts it to authorized participants without a page refresh. Earlier messages remain available when the user returns, including after the chat service restarts.
 
-### Profiles, photos, and alerts
-
-After email verification, the app refreshes the Firebase ID token and checks for an existing profile. Submitting the setup form creates a PostgreSQL profile keyed by the Firebase user ID. Users can edit their display name, bio, and preferences and browse other profiles' public event histories.
-
-Users can add, replace, or remove photos on their own profiles and events. The form saves the record before uploading its image, so a failed upload can be retried against the same record. The Image API validates file contents, records the object key in PostgreSQL, and cleans up old objects during replacement or deletion. Public image views use signed URLs and fall back to initials or event artwork.
-
-The notification bell shows unread updates. Event alerts can identify changes to timing, location, or other listing details, and chat alerts link to the conversation. Opening an alert marks it read. The inbox supports filtering unread items, marking all read, and loading older entries. Optional browser alerts require permission and an open app tab.
+When an event changes or is cancelled, the backend saves an alert for users marked Interested or Going in the same database transaction as the change. Socket.IO delivers it to people who are online. The inbox keeps the alert for anyone who reconnects later. The app shows an in-app alert, and the user can turn on an optional browser notification while the app is open. A new chat message can raise the same kind of alert.
 
 ## User Guide
 
@@ -143,20 +169,74 @@ If a listing is missing from **Explore**, the city, start time, and filters are 
 
 ## Development Guide
 
-1. **Start Docker.** Install Node.js and start Docker Desktop or Docker Engine with Compose.
-2. **Create your settings file.** From the repository root, run `cp .env.example .env` if `.env` does not already exist. Use the course credentials to fill in the settings below. Keep `.env` and the Firebase Admin JSON out of Git.
-3. **Configure Firebase.** Set `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, and `VITE_FIREBASE_PROJECT_ID` from the Firebase web app. Set `GOOGLE_APPLICATION_CREDENTIALS` to the absolute path to the Admin JSON from the same project. The project must have **Email/Password** sign-in enabled and `localhost` authorized.
-4. **Configure DigitalOcean Spaces.** Set `SPACES_ENDPOINT` to the bucket's regional endpoint and fill in `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY`. Use a bucket key with read, write, and delete access. Keep the template's signing defaults.
-5. **Run `./install.sh` and open [localhost:5180](http://localhost:5180).** The installer builds the app, starts PostgreSQL, applies migrations, and loads sample data on a fresh database. Run `./install.sh --stop` to stop the app and keep its data.
-6. **Verify the app.** Check that **Explore** shows sample events. Follow the [two-account walkthrough](#two-account-walkthrough) to confirm the attendee can load an uploaded cover, receive chat messages and event alerts without refreshing, and find the saved alert after reloading the inbox.
+### Prerequisites
 
-If startup fails, check the installer output or run `docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50`.
+- Running Docker Desktop or Docker Engine with Compose v2.
+- Node.js on the host so the installer can validate the Firebase Admin JSON.
+- The team’s Firebase project and DigitalOcean Spaces credentials are required for real sign-in and image uploads. Do not commit `.env` or the Firebase Admin JSON file.
 
-**Credential handoff status** is pending confirmation from the team. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#final-project-deliverable)
+### Configure Firebase and image storage
+
+For grading, extract the supplied ZIP into the repository root. The archive contains the configured `.env` and `firebase-admin.json`. The installer resolves the credential path relative to that folder. If your archive tool cannot open the encrypted ZIP, use an AES-capable ZIP extractor.
+
+For a separate development setup with your own credentials, copy the template if you do not already have a root `.env`.
+
+```sh
+cp -n .env.example .env
+```
+
+Fill in the Firebase web settings (`VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, and `VITE_FIREBASE_APP_ID`), and set `GOOGLE_APPLICATION_CREDENTIALS` to the path of a Firebase Admin service-account JSON from that same project. Enable Email/Password sign-in in Firebase and authorize `localhost` for the web app.
+
+Set `SPACES_ENDPOINT`, `SPACES_BUCKET`, `SPACES_ACCESS_KEY_ID`, and `SPACES_SECRET_ACCESS_KEY` in `.env`. The Spaces key needs permission to upload, read, and delete objects. The app stores image object keys in PostgreSQL and the image files in DigitalOcean Spaces.
+
+### Start the application
+
+From the repository root, run:
+
+```sh
+./install.sh
+```
+
+Open [http://localhost:5180](http://localhost:5180). The installer builds and starts the application and PostgreSQL, applies any pending migrations, and inserts demo records when the database is new. PostgreSQL data remains in a named Docker volume across restarts and rebuilds. To stop the containers without deleting that data:
+
+```sh
+./install.sh --stop
+```
+
+### Verify the main flows
+
+1. Open **Explore** and confirm the seeded event listings load without signing in.
+2. Register with an email you can access, follow Firebase’s verification email, then return to complete the profile.
+3. Create an event with a cover image. Confirm the image appears in the app; its file is in Spaces and its object key is in the local PostgreSQL record.
+4. Sign in as a second verified user in another browser session. Mark interest, send a group-chat message, and confirm it appears live in the organizer’s session.
+5. Edit or cancel the event. Confirm the other session receives an alert, then reload **Notifications** to verify the saved alert remains.
+
+For service startup errors, check the installer output. With Docker, inspect logs using:
+
+```sh
+docker compose --project-name event-buddy-local --file deploy/local/compose.yaml logs --tail=50
+```
+
+### Automated checks
+
+Node.js 20.19 or newer and pnpm 11.25 are needed for the workspace checks:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm build
+pnpm typecheck
+pnpm test:unit
+```
+
+The Chromium end-to-end suite is an optional isolated test. It uses a disposable PostgreSQL database and Firebase Auth Emulator test accounts; it does not verify real Firebase sign-in or upload images to Spaces. See [browser test setup](apps/web/E2E.md) for its database and Java prerequisites. Real Firebase and Spaces image behavior is covered by the [recorded cloud round-trip check](docs/spaces-roundtrip-verification.md).
+
+**Credential handoff pending.** The team submits the password-protected ZIP to TA Xindan Zhang and sends the password separately. After sending both emails, update this line to **Credentials sent to TA**. [Course submission instructions](https://www.eecg.utoronto.ca/~cying/courses/ece1724-web/project/handout/#source-code)
 
 ## Deployment Information
 
-[Open Event Buddy Finder](https://event-buddy-finder-zqiu.onrender.com/). Render hosts the app and its PostgreSQL database. Firebase handles sign-in, and DigitalOcean Spaces stores images.
+**Live application:** [Event Buddy Finder](https://event-buddy-finder-zqiu.onrender.com/)
+
+**Hosting:** Render hosts the deployed application and PostgreSQL database. Firebase Authentication provides user sign-in, and DigitalOcean Spaces stores event and profile images. The Docker setup above uses real Firebase and Spaces services with a local PostgreSQL database.
 
 ## AI Assistance and Verification
 
@@ -166,39 +246,35 @@ The team evaluated integration behavior with service tests and a two-user Chromi
 
 ## Individual Contributions
 
-
+During weekly team meetings, the team defined the database schema, the system architecture, and the high-level API contracts together. The team also wrote the service endpoints and designed the test framework and the list of unit tests. The team used AI to generate the initial project proposal and the initial draft of the final report, before splitting the remaining work and assigning it to individual members.
 
 ### Bella Huang
 
-Implemented event discovery, creation, updates, and participation. Added rejected-mutation integration tests, documented the Events API, and corrected database setup for the browser suite. [Event mutation tests](https://github.com/IreneLime/event-buddy-finder/pull/26) · [Browser and service test fixes](https://github.com/IreneLime/event-buddy-finder/pull/40)
-
-
+Owned event management. Implemented event discovery, creation, updates, and participation, including search, filters, and attendance.
 
 ### Cathy Chen
 
-Connected the React frontend to the APIs, consolidated the PostgreSQL schema, and made the local installer preserve database upgrades. Added the live Firebase and Spaces verification workflow. [Frontend integration](https://github.com/IreneLime/event-buddy-finder/pull/14) · [Database consolidation](https://github.com/IreneLime/event-buddy-finder/pull/15) · [Installer](https://github.com/IreneLime/event-buddy-finder/pull/31) · [Cloud verification](https://github.com/IreneLime/event-buddy-finder/pull/25)
-
-
+Owned the database and the frontend. Built the discovery, profile, and event screens, connected them to the backend services, and maintained the PostgreSQL schema and local setup.
 
 ### Grace Li
 
-Integrated event chat and real-time notifications. Added persistent group and direct chat, corrected direct-message initiation from a profile, and tested chat and authorization across service restarts. [Chat and notifications](https://github.com/IreneLime/event-buddy-finder/pull/12) · [Persistent chat and browser workflows](https://github.com/IreneLime/event-buddy-finder/pull/24)
-
-
+Owned chat and notifications. Implemented event group chats, direct messages, and real-time alerts, including the chat interface and message delivery.
 
 ### Irene Li
 
-Implemented Firebase identity verification, user profiles, and the Spaces image service. Added user and image API tests and refined the frontend event lifecycle. [Authentication](https://github.com/IreneLime/event-buddy-finder/pull/8) · [Profiles](https://github.com/IreneLime/event-buddy-finder/pull/9) · [Images](https://github.com/IreneLime/event-buddy-finder/pull/10) · [API tests](https://github.com/IreneLime/event-buddy-finder/pull/18) · [Event lifecycle](https://github.com/IreneLime/event-buddy-finder/pull/35)
+Owned user management and cloud storage. Implemented Firebase authentication, user profiles, and image upload and retrieval for profile photos and event covers.
 
 
 
 ## Lessons Learned and Concluding Remarks
 
-- **Shared data needs a shared permission rule.** The Events and Chat APIs use the same PostgreSQL RSVP records. The team added a transaction lock around sends and RSVP changes after finding that membership can change while a message is being sent. The regression tests exercise withdrawal on a connected socket and verify that previously saved messages remain available to eligible readers. [Chat integration](https://github.com/IreneLime/event-buddy-finder/pull/24)
-- **Object storage and PostgreSQL have separate failure modes.** The image API validates the upload, prepares its signed URL, and updates the database reference before deleting the old object. If URL signing or the database update fails after upload, it attempts to remove the new object. The live round trip checks byte integrity and object cleanup, and a service test checks the signing-failure path. [Image API](services/image-api/README.md) · [Live verification](docs/spaces-roundtrip-verification.md)
-- **Different tests answer different questions.** Firebase emulation makes the two-account browser flow repeatable. A separate restart test checks durability, and a credentialed check verifies that real Firebase authentication and Spaces work together. These checks support the project's stated scope of event discovery and attendee coordination on a single local stack.
+Through this project, the team learned how an idea becomes an integrated web application by defining requirements and scope, translating them into Express APIs and database relationships, implementing frontend and backend components, and verifying workflows.
+
+The team also identified improvements for future projects. Integration and testing should occur in smaller, more frequent steps. For example, design or database schema changes introduced during development can affect already-implemented APIs, services, and frontend components. Regular design reviews and early end-to-end testing would help the team identify these effects sooner.
+
+Future work could include expanding performance, accessibility, security, and cross-browser testing. In conclusion, Event Buddy Finder strengthened the team's understanding of full-stack integration and collaboration.
 
 ## Video Demo
 
-The team will add the narrated video link here after recording. [Two-account recording script](docs/video-demo-script.md)
+The team will add the narrated video link here after recording.
 
