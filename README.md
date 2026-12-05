@@ -431,5 +431,5 @@ Future work could include expanding performance, accessibility, security, and cr
 
 ## Video Demo
 
-The team will add the narrated video link here after recording.
+[Watch the Event Buddy Finder demo on YouTube](https://youtu.be/93rP2y4X4cs).
 
