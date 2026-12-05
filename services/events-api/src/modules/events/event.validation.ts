@@ -6,6 +6,17 @@ function isFutureDateTime(value: string): boolean {
   return new Date(value).getTime() > Date.now()
 }
 
+function endsAfterStart(startsAt: string, endsAt: string): boolean {
+  const difference = Date.parse(endsAt) - Date.parse(startsAt)
+  if (difference !== 0) return difference > 0
+
+  // Date.parse truncates sub-millisecond precision that PostgreSQL can store.
+  const startFraction = /\.(\d+)/.exec(startsAt)?.[1] ?? ''
+  const endFraction = /\.(\d+)/.exec(endsAt)?.[1] ?? ''
+  const width = Math.max(startFraction.length, endFraction.length)
+  return endFraction.padEnd(width, '0') > startFraction.padEnd(width, '0')
+}
+
 export const eventIdParamSchema = z.object({
   id: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,149}$/, 'Invalid event id'),
 })
@@ -49,7 +60,7 @@ export const createEventBodySchema = z
         message: 'startsAt must be in the future',
       })
     }
-    if (value.endsAt && value.endsAt <= value.startsAt) {
+    if (value.endsAt && !endsAfterStart(value.startsAt, value.endsAt)) {
       ctx.addIssue({
         code: 'custom',
         path: ['endsAt'],
@@ -79,7 +90,7 @@ export const updateEventBodySchema = z
     message: 'At least one field is required',
   })
   .superRefine((value, ctx) => {
-    if (value.startsAt && value.endsAt && value.endsAt !== null && value.endsAt <= value.startsAt) {
+    if (value.startsAt && value.endsAt && !endsAfterStart(value.startsAt, value.endsAt)) {
       ctx.addIssue({
         code: 'custom',
         path: ['endsAt'],

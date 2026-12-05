@@ -24,7 +24,7 @@ describe('rejected event mutations', { skip: !process.env.TEST_DATABASE_URL }, (
   const createBody = {
     title: 'Should never be created',
     description: 'Unverified users must not insert this row.',
-    startsAt: '2026-12-15T18:00:00Z',
+    startsAt: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
     locationName: 'Blocked venue',
     city: 'Toronto',
     categoryNames: ['Music'],
@@ -62,7 +62,7 @@ describe('rejected event mutations', { skip: !process.env.TEST_DATABASE_URL }, (
     const created = await api('/events', 'POST', {
       title: 'Owned rejection fixture',
       description: 'Baseline event used to assert non-owner mutations leave rows unchanged.',
-      startsAt: '2026-12-10T18:00:00Z',
+      startsAt: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
       locationName: 'Original venue',
       city: 'Toronto',
       categoryNames: ['Music'],

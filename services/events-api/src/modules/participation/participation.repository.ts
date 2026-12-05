@@ -1,6 +1,8 @@
 import type { ParticipationStatus } from '@event-buddy/contracts'
 
 import { pool } from '../../db/pool.js'
+import { ApiError } from '../../utils/ApiError.js'
+import { getEventOwnership, userExists } from '../events/event.repository.js'
 
 export interface ParticipantRow {
   user_id: string
@@ -9,56 +11,50 @@ export interface ParticipantRow {
   profile_image_key: string | null
 }
 
-export async function getParticipation(
-  eventId: string,
-  userId: string,
-): Promise<{ status: ParticipationStatus } | undefined> {
-  const result = await pool.query<{ status: ParticipationStatus }>(
-    `
-      SELECT status
-      FROM event_participations
-      WHERE event_id = $1 AND user_id = $2
-    `,
-    [eventId, userId],
-  )
-  return result.rows[0]
-}
-
-export async function countGoing(eventId: string): Promise<number> {
-  const result = await pool.query<{ count: number }>(
-    `
-      SELECT COUNT(*)::int AS count
-      FROM event_participations
-      WHERE event_id = $1 AND status = 'going'
-    `,
-    [eventId],
-  )
-  return result.rows[0]?.count ?? 0
-}
-
 export async function upsertParticipation(
   eventId: string,
   userId: string,
   status: ParticipationStatus,
-): Promise<ParticipationStatus> {
+): Promise<void> {
   const client = await pool.connect()
   try {
     await client.query('BEGIN')
-    // Match chat-api's send lock, including the first RSVP for an organizer
-    // whose access was implicit. Keep it until the membership change commits.
-    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('event-membership:' || $1::text, 0))", [eventId])
-    const result = await client.query<{ status: ParticipationStatus }>(
+    // Match chat-api's lock order. The event row stays stable during the RSVP,
+    // and the advisory lock serializes membership checks and writes.
+    const event = await getEventOwnership(eventId, client)
+    if (!event) throw new ApiError(404, 'Event not found')
+    if (event.status === 'cancelled') throw new ApiError(400, 'Cannot change participation on a cancelled event')
+    if (!await userExists(userId, client)) throw new ApiError(400, 'User profile does not exist')
+
+    await client.query("SELECT pg_advisory_xact_lock(hashtextextended('event-membership:' || $1::text, 0))", [event.id])
+
+    const existing = await client.query<{ status: ParticipationStatus }>(
+      'SELECT status FROM event_participations WHERE event_id = $1 AND user_id = $2',
+      [event.id, userId],
+    )
+    const current = existing.rows[0]
+    const participationCutoff = event.ends_at ?? event.starts_at
+    if (participationCutoff.getTime() <= Date.now() && (status !== 'withdrawn' || !current)) {
+      throw new ApiError(400, 'Cannot change participation on an ended event')
+    }
+    if (status === 'going' && event.capacity !== null && current?.status !== 'going') {
+      const going = await client.query<{ count: number }>(
+        "SELECT COUNT(*)::int AS count FROM event_participations WHERE event_id = $1 AND status = 'going'",
+        [event.id],
+      )
+      if (going.rows[0]!.count >= event.capacity) throw new ApiError(409, 'Event is at capacity')
+    }
+
+    await client.query(
       `
         INSERT INTO event_participations (event_id, user_id, status)
         VALUES ($1, $2, $3)
         ON CONFLICT (event_id, user_id)
         DO UPDATE SET status = EXCLUDED.status, updated_at = NOW()
-        RETURNING status
       `,
-      [eventId, userId, status],
+      [event.id, userId, status],
     )
     await client.query('COMMIT')
-    return result.rows[0]!.status
   } catch (error) {
     await client.query('ROLLBACK').catch(() => {})
     throw error

@@ -287,7 +287,7 @@ export class PostgresChats implements ChatPersistence {
         if (!existing.rowCount) throw new HttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found.')
         throw new HttpError(403, 'FORBIDDEN', 'You can only delete your own messages.')
       }
-      return conversation.members.map((member) => this.databaseUser(member.userId))
+      return conversation.members.map((member) => member.userId)
     })
   }
 

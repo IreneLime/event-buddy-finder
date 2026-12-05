@@ -5,7 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { createChatServer } from '../../../services/chat-api/src/app'
 import { HttpError } from '../../../services/chat-api/src/errors'
 import { createDemoStore } from '../../../services/chat-api/src/seed'
-import type { ConversationMessage } from '@event-buddy/contracts'
+import type { ConversationMessage, NotificationItem } from '@event-buddy/contracts'
 import type { ChatState } from '../src/state/chat-context'
 
 const server = createChatServer({ devMode: true })
@@ -226,6 +226,33 @@ describe('chat follows the signed-in account', () => {
     } finally { await act(async () => { release(); await refreshing }) }
   })
 
+  it('replaces a deleted latest message with the previous preview', async () => {
+    mountPage(true)
+    await logIn('cathy')
+    const previous = session.conversations.find((item) => item.id === 'mina-dm')?.lastMessage
+    let sent!: ConversationMessage
+    await act(async () => { sent = await client.sendChatMessage(session.socket, 'mina-dm', 'Delete this preview') })
+    await waitForMessage(sent.body)
+    await waitFor(() => expect(session.conversations.find((item) => item.id === sent.conversationId)?.lastMessage).toEqual(sent))
+    await act(async () => { await session.api.deleteMessage(sent.conversationId, sent.id) })
+    await waitFor(() => {
+      expect(screen.queryByText(sent.body)).toBeNull()
+      expect(session.conversations.find((item) => item.id === sent.conversationId)?.lastMessage).toEqual(previous)
+    })
+  })
+
+  it('uses the saved preview when a message was deleted during a disconnect', async () => {
+    const previous = server.service.GetGroupChat('mina-dm', 'cathy').lastMessage
+    const latest = server.service.send('mina-dm', 'mina', 'Deleted during a disconnect')
+    mountPage()
+    await logIn('cathy')
+    expect(session.conversations.find((item) => item.id === latest.conversationId)?.lastMessage).toEqual(latest)
+    await act(async () => { session.socket.disconnect() })
+    server.service.deleteMessage(latest.conversationId, 'mina', latest.id)
+    await act(async () => { session.socket.connect() })
+    await waitFor(() => expect(session.conversations.find((item) => item.id === latest.conversationId)?.lastMessage).toEqual(previous))
+  })
+
   for (const conversationId of ['mina-dm', 'chat-night-market']) {
     it(`${conversationId}: renders another user's live messages without reloading history or losing the draft`, async () => {
       mountPage(true, conversationId)
@@ -387,5 +414,62 @@ describe('chat follows the signed-in account', () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch')
     await expect(client.createChatApi(undefined).ListGroupChats()).rejects.toThrow('Please sign in')
     expect(fetchSpy).not.toHaveBeenCalled()
+  })
+})
+
+describe('inbox refresh', () => {
+  function alert(id: number): NotificationItem {
+    return { id: String(id), kind: 'chat_message', message: 'New chat alert', createdAt: new Date(id * 1_000).toISOString() }
+  }
+
+  it('keeps a live alert and its unread count when an older refresh finishes', async () => {
+    mountPage()
+    await logIn('cathy')
+    const notification = alert(1)
+    let release!: () => void
+    const gate = new Promise<void>((resolve) => { release = resolve })
+    const inbox = vi.spyOn(session.api, 'notifications')
+      .mockImplementationOnce(async () => { await gate; return { items: [], unreadCount: 0 } })
+      .mockResolvedValueOnce({ items: [notification], unreadCount: 1 })
+    const pending = session.refresh()
+    try {
+      await act(async () => {
+        const received = new Promise<void>((resolve) => session.socket.once('notification:created', () => resolve()))
+        server.io.to('user:cathy').emit('notification:created', notification)
+        await received
+      })
+      expect(session.notifications).toEqual([notification])
+      expect(session.unreadCount).toBe(1)
+      await act(async () => { release(); await pending })
+      expect(inbox).toHaveBeenCalledTimes(2)
+      expect(session.notifications).toEqual([notification])
+      expect(session.unreadCount).toBe(1)
+    } finally { await act(async () => { release(); await pending }) }
+  })
+
+  it('refreshes through earlier pages after a read, including when new alerts shift the pages', async () => {
+    mountPage()
+    await logIn('cathy')
+    const read = { ...alert(5), readAt: new Date().toISOString() }
+    const inbox = vi.spyOn(session.api, 'notifications')
+      .mockResolvedValueOnce({ items: [alert(5), alert(4)], unreadCount: 5, nextCursor: '4' })
+      .mockResolvedValueOnce({ items: [alert(3), alert(2)], unreadCount: 5, nextCursor: '2' })
+      .mockResolvedValueOnce({ items: [alert(6), read], unreadCount: 5, nextCursor: '5' })
+      .mockResolvedValueOnce({ items: [alert(4), alert(3)], unreadCount: 5, nextCursor: '3' })
+      .mockResolvedValueOnce({ items: [alert(2), alert(1)], unreadCount: 5 })
+      .mockResolvedValueOnce({ items: [alert(1)], unreadCount: 5 })
+    vi.spyOn(session.api, 'readNotification').mockResolvedValueOnce(read)
+    await act(async () => { await session.refresh() })
+    await act(async () => { await session.loadMoreNotifications() })
+    expect(session.notifications.map((item) => item.id)).toEqual(['5', '4', '3', '2'])
+    await act(async () => { await session.markNotificationRead('5') })
+    expect(inbox.mock.calls).toEqual([[], ['4'], [], ['5'], ['3']])
+    expect(session.notifications).toEqual([alert(6), read, alert(4), alert(3), alert(2)])
+    expect(session.unreadCount).toBe(5)
+    expect(session.nextNotificationCursor).toBe('2')
+    await act(async () => { await session.loadMoreNotifications() })
+    expect(inbox).toHaveBeenLastCalledWith('2')
+    expect(session.notifications.at(-1)).toEqual(alert(1))
+    expect(session.nextNotificationCursor).toBeUndefined()
   })
 })

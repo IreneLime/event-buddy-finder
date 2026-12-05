@@ -102,7 +102,8 @@ describe('events API owns event-chat membership', {
   async function createEvent() {
     return eventApi('/events', host, 'POST', {
       title: 'Brand new event', description: 'Created through the real events API for the chat membership regression.',
-      startsAt: '2027-01-01T18:00:00Z', locationName: 'Test venue', categoryNames: ['Music'],
+      startsAt: new Date(Date.now() + 48 * 60 * 60_000).toISOString(),
+      locationName: 'Test venue', categoryNames: ['Music'],
     })
   }
 
