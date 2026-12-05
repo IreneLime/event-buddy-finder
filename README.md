@@ -385,7 +385,7 @@ The Chromium end-to-end suite is an optional isolated test. It uses a disposable
 
 ## Deployment Information
 
-**Live application:** [Event Buddy Finder](https://event-buddy-finder-zqiu.onrender.com/)
+**Live application:** <https://event-buddy-finder-zqiu.onrender.com/>
 
 **Hosting:** Render hosts the deployed application and PostgreSQL database. Firebase Authentication provides user sign-in, and DigitalOcean Spaces stores event and profile images. The Docker setup above uses real Firebase and Spaces services with a local PostgreSQL database.
 
