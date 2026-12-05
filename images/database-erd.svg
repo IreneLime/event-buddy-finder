@@ -1,0 +1,165 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1115" viewBox="0 0 1040 1115" role="img" aria-labelledby="title desc">
+<title id="title">Event Buddy Finder database</title><desc id="desc">Six PostgreSQL tables showing primary keys, foreign keys, and selected columns.</desc>
+<style>
+  text { font-family: Arial, sans-serif; fill: #16273a; }
+  .title { font-size: 34px; font-weight: 700; }
+  .subtitle { font-size: 19px; fill: #40546a; }
+  .heading { font-size: 24px; font-weight: 700; }
+  .mono { font-family: Menlo, Consolas, monospace; font-size: 18px; }
+  .field { font-family: Menlo, Consolas, monospace; font-size: 16px; }
+  .tag { font-size: 13px; font-weight: 700; fill: #193f67; }
+  .note { font-size: 16px; fill: #40546a; }
+  .edge { fill: none; stroke: #54718d; stroke-width: 2.4; marker-end: url(#arrow); }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#54718d"/></marker></defs>
+<rect width="1040" height="1115" rx="22" fill="#f4f7fb"/>
+<text x="30" y="53" class="title" text-anchor="start">Event Buddy Finder database</text>
+<text x="30" y="84" class="subtitle" text-anchor="start">Six PostgreSQL tables · selected columns and foreign-key targets</text>
+<path class="edge" d="M458 215 H581"/>
+<path class="edge" d="M150 343 V420"/>
+<path class="edge" d="M622 343 L423 420"/>
+<path class="edge" d="M798 343 V420"/>
+<path class="edge" d="M624 735 L423 804"/>
+<path class="edge" d="M798 735 V804"/>
+<text x="520" y="201" class="note" text-anchor="middle">organizes</text>
+<text x="161" y="385" class="note" text-anchor="start">attends</text>
+<text x="510" y="371" class="note" text-anchor="middle">RSVPs</text>
+<text x="810" y="385" class="note" text-anchor="start">0 or 1 chat</text>
+<text x="516" y="749" class="note" text-anchor="middle">chat alerts</text>
+<text x="810" y="774" class="note" text-anchor="start">messages</text>
+<rect x="30" y="115" width="428" height="228" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M42 115 H446 Q458 115 458 127 V185 H30 V127 Q30 115 42 115 Z" fill="#e5eef9"/>
+<text x="47" y="144" class="heading" text-anchor="start">app_users</text>
+<text x="47" y="168" class="note" text-anchor="start">Profiles linked to Firebase identities</text>
+<rect x="46" y="193" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="208" class="tag" text-anchor="middle">PK</text>
+<text x="114" y="208" class="field" text-anchor="start">firebase_uid</text>
+<path d="M46 218 H442" stroke="#e8eef5"/>
+<rect x="46" y="222" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="237" class="tag" text-anchor="middle">UQ</text>
+<text x="114" y="237" class="field" text-anchor="start">email</text>
+<path d="M46 247 H442" stroke="#e8eef5"/>
+<text x="114" y="266" class="field" text-anchor="start">display_name</text>
+<path d="M46 276 H442" stroke="#e8eef5"/>
+<text x="114" y="295" class="field" text-anchor="start">profile_image_key</text>
+<path d="M46 305 H442" stroke="#e8eef5"/>
+<text x="114" y="324" class="field" text-anchor="start">preferred_categories</text>
+<rect x="581" y="115" width="428" height="228" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M593 115 H997 Q1009 115 1009 127 V185 H581 V127 Q581 115 593 115 Z" fill="#e5eef9"/>
+<text x="598" y="144" class="heading" text-anchor="start">events</text>
+<text x="598" y="168" class="note" text-anchor="start">Listings, venue, schedule, and status</text>
+<rect x="597" y="193" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="208" class="tag" text-anchor="middle">PK</text>
+<text x="665" y="208" class="field" text-anchor="start">id</text>
+<path d="M597 218 H993" stroke="#e8eef5"/>
+<rect x="597" y="222" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="237" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="237" class="field" text-anchor="start">created_by_user_id</text>
+<text x="996" y="237" class="note" text-anchor="end">app_users</text>
+<path d="M597 247 H993" stroke="#e8eef5"/>
+<text x="665" y="266" class="field" text-anchor="start">title / starts_at</text>
+<path d="M597 276 H993" stroke="#e8eef5"/>
+<text x="665" y="295" class="field" text-anchor="start">status / city</text>
+<path d="M597 305 H993" stroke="#e8eef5"/>
+<text x="665" y="324" class="field" text-anchor="start">image_object_key</text>
+<rect x="30" y="420" width="428" height="170" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M42 420 H446 Q458 420 458 432 V490 H30 V432 Q30 420 42 420 Z" fill="#e5eef9"/>
+<text x="47" y="449" class="heading" text-anchor="start">event_participations</text>
+<text x="47" y="473" class="note" text-anchor="start">One RSVP per user and event</text>
+<rect x="46" y="498" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="513" class="tag" text-anchor="middle">PK · FK</text>
+<text x="114" y="513" class="field" text-anchor="start">event_id</text>
+<text x="445" y="513" class="note" text-anchor="end">events</text>
+<path d="M46 523 H442" stroke="#e8eef5"/>
+<rect x="46" y="527" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="542" class="tag" text-anchor="middle">PK · FK</text>
+<text x="114" y="542" class="field" text-anchor="start">user_id</text>
+<text x="445" y="542" class="note" text-anchor="end">app_users</text>
+<path d="M46 552 H442" stroke="#e8eef5"/>
+<text x="114" y="571" class="field" text-anchor="start">status</text>
+<rect x="581" y="420" width="428" height="315" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M593 420 H997 Q1009 420 1009 432 V490 H581 V432 Q581 420 593 420 Z" fill="#e5eef9"/>
+<text x="598" y="449" class="heading" text-anchor="start">conversations</text>
+<text x="598" y="473" class="note" text-anchor="start">Event chats and direct-message requests</text>
+<rect x="597" y="498" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="513" class="tag" text-anchor="middle">PK</text>
+<text x="665" y="513" class="field" text-anchor="start">id</text>
+<path d="M597 523 H993" stroke="#e8eef5"/>
+<text x="665" y="542" class="field" text-anchor="start">kind</text>
+<path d="M597 552 H993" stroke="#e8eef5"/>
+<rect x="597" y="556" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="571" class="tag" text-anchor="middle">FK · UQ</text>
+<text x="665" y="571" class="field" text-anchor="start">event_id</text>
+<text x="996" y="571" class="note" text-anchor="end">events</text>
+<path d="M597 581 H993" stroke="#e8eef5"/>
+<rect x="597" y="585" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="600" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="600" class="field" text-anchor="start">participant_one_user_id</text>
+<text x="996" y="600" class="note" text-anchor="end">app_users</text>
+<path d="M597 610 H993" stroke="#e8eef5"/>
+<rect x="597" y="614" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="629" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="629" class="field" text-anchor="start">participant_two_user_id</text>
+<text x="996" y="629" class="note" text-anchor="end">app_users</text>
+<path d="M597 639 H993" stroke="#e8eef5"/>
+<rect x="597" y="643" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="658" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="658" class="field" style="font-size: 14.5px" text-anchor="start">direct_requested_by_user_id</text>
+<text x="996" y="658" class="note" text-anchor="end">app_users</text>
+<path d="M597 668 H993" stroke="#e8eef5"/>
+<rect x="597" y="672" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="687" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="687" class="field" style="font-size: 14.5px" text-anchor="start">direct_decided_by_user_id</text>
+<text x="996" y="687" class="note" text-anchor="end">app_users</text>
+<path d="M597 697 H993" stroke="#e8eef5"/>
+<text x="665" y="716" class="field" text-anchor="start">direct_status</text>
+<rect x="30" y="804" width="428" height="257" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M42 804 H446 Q458 804 458 816 V874 H30 V816 Q30 804 42 804 Z" fill="#e5eef9"/>
+<text x="47" y="833" class="heading" text-anchor="start">notifications</text>
+<text x="47" y="857" class="note" text-anchor="start">Saved inbox alerts and delivery state</text>
+<rect x="46" y="882" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="897" class="tag" text-anchor="middle">PK</text>
+<text x="114" y="897" class="field" text-anchor="start">id</text>
+<path d="M46 907 H442" stroke="#e8eef5"/>
+<rect x="46" y="911" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="926" class="tag" text-anchor="middle">FK</text>
+<text x="114" y="926" class="field" text-anchor="start">recipient_user_id</text>
+<text x="445" y="926" class="note" text-anchor="end">app_users</text>
+<path d="M46 936 H442" stroke="#e8eef5"/>
+<rect x="46" y="940" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="955" class="tag" text-anchor="middle">FK</text>
+<text x="114" y="955" class="field" text-anchor="start">actor_user_id</text>
+<text x="445" y="955" class="note" text-anchor="end">app_users</text>
+<path d="M46 965 H442" stroke="#e8eef5"/>
+<rect x="46" y="969" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="984" class="tag" text-anchor="middle">FK</text>
+<text x="114" y="984" class="field" text-anchor="start">event_id</text>
+<text x="445" y="984" class="note" text-anchor="end">events</text>
+<path d="M46 994 H442" stroke="#e8eef5"/>
+<rect x="46" y="998" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="74" y="1013" class="tag" text-anchor="middle">FK</text>
+<text x="114" y="1013" class="field" text-anchor="start">conversation_id</text>
+<text x="445" y="1013" class="note" text-anchor="end">conversations</text>
+<path d="M46 1023 H442" stroke="#e8eef5"/>
+<text x="114" y="1042" class="field" text-anchor="start">read_at / published_at</text>
+<rect x="581" y="804" width="428" height="199" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<path d="M593 804 H997 Q1009 804 1009 816 V874 H581 V816 Q581 804 593 804 Z" fill="#e5eef9"/>
+<text x="598" y="833" class="heading" text-anchor="start">messages</text>
+<text x="598" y="857" class="note" text-anchor="start">Messages with their sender and chat</text>
+<rect x="597" y="882" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="897" class="tag" text-anchor="middle">PK</text>
+<text x="665" y="897" class="field" text-anchor="start">id</text>
+<path d="M597 907 H993" stroke="#e8eef5"/>
+<rect x="597" y="911" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="926" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="926" class="field" text-anchor="start">conversation_id</text>
+<text x="996" y="926" class="note" text-anchor="end">conversations</text>
+<path d="M597 936 H993" stroke="#e8eef5"/>
+<rect x="597" y="940" width="57" height="21" rx="5" fill="#ebf2fa"/>
+<text x="625" y="955" class="tag" text-anchor="middle">FK</text>
+<text x="665" y="955" class="field" text-anchor="start">sender_user_id</text>
+<text x="996" y="955" class="note" text-anchor="end">app_users</text>
+<path d="M597 965 H993" stroke="#e8eef5"/>
+<text x="665" y="984" class="field" text-anchor="start">body / created_at</text>
+<text x="30" y="1092" class="note" text-anchor="start">PK  primary key     ·     FK  foreign key (target at right)     ·     UQ  unique</text>
+</svg>

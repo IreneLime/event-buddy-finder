@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="704" viewBox="0 0 1040 704" role="img" aria-labelledby="title desc">
+<title id="title">Cloud integrations</title><desc id="desc">Firebase Authentication issues an ID token for protected requests. DigitalOcean Spaces stores private files and PostgreSQL stores their object keys.</desc>
+<style>
+  text { font-family: Arial, sans-serif; fill: #16273a; }
+  .title { font-size: 34px; font-weight: 700; }
+  .subtitle { font-size: 19px; fill: #40546a; }
+  .heading { font-size: 24px; font-weight: 700; }
+  .mono { font-family: Menlo, Consolas, monospace; font-size: 18px; }
+  .field { font-family: Menlo, Consolas, monospace; font-size: 16px; }
+  .tag { font-size: 13px; font-weight: 700; fill: #193f67; }
+  .note { font-size: 16px; fill: #40546a; }
+  .edge { fill: none; stroke: #54718d; stroke-width: 2.4; marker-end: url(#arrow); }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#54718d"/></marker></defs>
+<rect width="1040" height="704" rx="22" fill="#f4f7fb"/>
+<text x="30" y="52" class="title" text-anchor="start">Cloud integrations</text>
+<text x="30" y="81" class="subtitle" text-anchor="start">Firebase establishes identity. Spaces serves private image files.</text>
+<rect x="30" y="108" width="980" height="219" rx="12" fill="#e8f0fb" stroke="#d3e0f0"/>
+<text x="53" y="145" class="heading" text-anchor="start">01  Sign-in and protected requests</text>
+<rect x="53" y="173" width="222" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="67" y="203" class="heading" text-anchor="start">Firebase Auth</text>
+<text x="67" y="229" class="note" text-anchor="start">Signs in and verifies email</text>
+<rect x="410" y="173" width="202" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="424" y="203" class="heading" text-anchor="start">React browser</text>
+<text x="424" y="229" class="note" text-anchor="start">Firebase Web SDK</text>
+<rect x="753" y="173" width="229" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="767" y="203" class="heading" text-anchor="start">Express APIs</text>
+<text x="767" y="229" class="note" text-anchor="start">Validate token and access</text>
+<path class="edge" d="M275 211 H410"/>
+<path class="edge" d="M612 211 H753"/>
+<text x="342" y="198" class="note" text-anchor="middle">ID token</text>
+<text x="683" y="198" class="note" text-anchor="middle">ID token</text>
+<text x="53" y="283" class="note" text-anchor="start">The browser uses a bearer token for REST and a handshake token for Socket.IO.</text>
+<text x="53" y="306" class="note" text-anchor="start">Events verifies directly with Firebase Admin. User, Image, and Chat use the Auth API.</text>
+<rect x="30" y="351" width="980" height="327" rx="12" fill="#e8f0fb" stroke="#d3e0f0"/>
+<text x="53" y="386" class="heading" text-anchor="start">02  Image upload and download</text>
+<rect x="53" y="420" width="222" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="67" y="450" class="heading" text-anchor="start">React browser</text>
+<text x="67" y="476" class="note" text-anchor="start">Uploads a cover or photo</text>
+<rect x="410" y="420" width="202" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="424" y="450" class="heading" text-anchor="start">Image API</text>
+<text x="424" y="476" class="note" text-anchor="start">Checks access and file</text>
+<rect x="753" y="420" width="229" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="767" y="450" class="heading" style="font-size: 20px" text-anchor="start">DigitalOcean Spaces</text>
+<text x="767" y="476" class="note" text-anchor="start">Stores the private file</text>
+<rect x="410" y="548" width="202" height="78" rx="12" fill="#ffffff" stroke="#bccddd"/>
+<text x="424" y="578" class="heading" text-anchor="start">PostgreSQL</text>
+<text x="424" y="604" class="note" text-anchor="start">Stores the object key</text>
+<path class="edge" d="M275 459 H410"/>
+<path class="edge" d="M612 459 H753"/>
+<path class="edge" d="M511 498 V548"/>
+<text x="342" y="444" class="note" text-anchor="middle">Image file</text>
+<text x="683" y="444" class="note" text-anchor="middle">Upload</text>
+<text x="524" y="532" class="note" text-anchor="start">Object key</text>
+<text x="53" y="653" class="note" text-anchor="start">To view an image, the browser gets a signed URL from the Image API and downloads the file from Spaces.</text>
+</svg>

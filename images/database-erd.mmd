@@ -9,7 +9,9 @@ erDiagram
     CONVERSATIONS ||--o{ MESSAGES : has
     APP_USERS ||--o{ MESSAGES : sends
     APP_USERS ||--o{ NOTIFICATIONS : receives
+    APP_USERS |o--o{ NOTIFICATIONS : triggers
     EVENTS |o--o{ NOTIFICATIONS : concerns
+    CONVERSATIONS |o--o{ NOTIFICATIONS : concerns
 
     APP_USERS {
         string firebase_uid PK
@@ -63,6 +65,9 @@ erDiagram
         bigint event_id FK "nullable, unique"
         string participant_one_user_id FK "nullable"
         string participant_two_user_id FK "nullable"
+        string direct_status
+        string direct_requested_by_user_id FK "nullable"
+        string direct_decided_by_user_id FK "nullable"
         timestamp created_at
     }
 
@@ -79,6 +84,7 @@ erDiagram
         string recipient_user_id FK
         string actor_user_id FK "nullable"
         bigint event_id FK "nullable"
+        bigint conversation_id FK "nullable"
         string kind
         string message
         timestamp created_at
