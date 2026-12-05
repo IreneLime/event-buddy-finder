@@ -143,29 +143,172 @@ When an event changes or is cancelled, the backend saves an alert for users mark
 
 ## User Guide
 
-1. **Event discovery.** Guests and signed-in users can open **Explore**, choose a GTA city, and search or filter by category, date, and location. They can switch between **Cards**, **Calendar**, and **Map** and open an event to see its venue, time, organizer, and attendance information.
-2. **Account and profile setup.** A new user opens **Sign in**, chooses **Register**, and submits the form with **Create account**. The user follows the email verification link, returns to the app, and selects **I’ve verified my email** before completing the profile and optionally adding an image. **My profile** shows the user's profile and participation history.
-3. **RSVP and chat.** An attendee selects **Interested** or **Going** on an event page and can select the active status again to withdraw. Attendees can select **Open event chat** to coordinate with the group, or start a direct conversation through the message button beside a chat member or **Message** on another user’s public profile. The recipient must accept the request before either person can send messages. Both conversation types are available under **Chats**.
-4. **Event management.** An organizer selects **Create event**, enters the title, description, category, date, city, and venue, and selects **Post event**. The form accepts an optional JPEG, PNG, or WebP cover up to 5 MB. On the event page, the organizer can select **Edit event** to make changes or select **Cancel event** and **Confirm cancellation** to cancel it.
-5. **Notifications.** The bell menu and **Notifications** page show alerts that link to the related event or conversation. Users can select **Enable browser alerts** under **Browser notifications** to receive desktop alerts while the app is open. The two-account walkthrough includes a cancellation alert check.
+![Event Buddy Finder workflow from sign-in and profile setup through event discovery, RSVP, chat, event management, notifications, and sign-out](images/user-workflow.svg)
 
-The screenshots show the frontend demo with sample events.
+*Follow the main flow from sign-in to making plans. Dashed branches show optional profile, direct-message, and organizer actions.*
 
-![Explore page with Toronto event cards, search, filters, and view controls](images/user-guide-explore.jpg)
+### Getting started
 
-![Event detail page with venue, time, organizer, and Interested and Going controls](images/user-guide-event.jpg)
+Open the deployed Event Buddy Finder website in your browser. No local installation is required. Guests can browse public events through **Explore**, including the Cards, Calendar, and Map views. To RSVP, chat, or publish events, select **Sign in** and either sign in to an existing account or choose **Need an account? Register**. New users must verify their email and complete their profile before participating.
+
+For local installation and development, see the [Development Guide](#development-guide).
+
+### 1. Find an event
+
+1. Open **Explore** and choose a GTA city from the city selector.
+2. Enter a keyword in the search box, select a category, or enter a venue/address in **Location**. Open **Filters** to narrow results by date or price; use **Clear all** to reset them.
+3. Switch between **Cards**, **Calendar**, and **Map**. In Calendar, move between months to find events by date. Use **Sort by** to order results by soonest, popularity, or price.
+4. Open an event to view its date, venue, description, organizer, and participant count. Check the meeting details before choosing an attendance status.
+
+![Signed-in Explore page with Toronto events, category controls, expanded date and price filters, and view selection](images/user-guide-explore-live.jpg)
+
+*Explore: choose a city, search, filter, and open an event. The demonstration event appears alongside seeded listings.*
+
+<details>
+<summary>Calendar and map views</summary>
+
+![December calendar with dated event links and month navigation](images/user-guide-calendar.jpg)
+
+*Calendar: browse events by date and move between months.*
+
+![Toronto map with event markers, event list, zoom controls, and map attribution](images/user-guide-map.jpg)
+
+*Map: browse events with saved coordinates. Listings without coordinates remain available in Cards and Calendar.*
+
+</details>
+
+### 2. Register and manage your profile
+
+1. Select **Sign in**, then **Need an account? Register**. Enter your email and password and select **Create account**. Existing users can sign in with their registered credentials.
+2. Open the verification link in your email, return to the app, and select **I’ve verified my email**. Use **Resend email** if needed.
+3. On **Finish setting up your profile**, enter a display name. Optionally choose public interests, add a bio and photo, and fill in your private age range and affiliation. Select **Create profile**. Photos must be JPEG, PNG, or WebP and no larger than 5 MB.
+4. Open **My profile** to review your details and event history. Select **Edit profile** to change your information or photo, then **Save profile**. Use **Remove photo** to delete a saved photo.
+5. Open another user's public profile to view their public details and past Going events. Their private account details are not shown.
+
+![Profile editor with display name, public bio, interests, optional private fields, photo controls, and Save profile](images/user-guide-profile-edit.jpg)
+
+*Profile editor: update your public details and interests, then save.*
+
+<details>
+<summary>Registration, verification, and public profile screenshots</summary>
+
+![Registration form with email and password fields and Create account](images/user-guide-register.jpg)
+
+*Registration: choose Create account after entering your credentials.*
+
+![Email verification page with I've verified my email and Resend email](images/user-guide-verification.jpg)
+
+*Verification: return after following the email link and refresh your verification status. The screenshot uses a local emulator account.*
+
+![Public profile showing a bio, interests, event history, and Message action](images/user-guide-public-profile.jpg)
+
+*Public profile: other members see public details and a Message action.*
+
+</details>
+
+### 3. Mark interest or attendance
+
+1. While signed in with a verified account, open a scheduled event and select **Interested** or **Going**. The selected button indicates your current RSVP.
+2. Select the other status to switch, or select the active status again to withdraw. The participant count combines Interested and Going attendees.
+3. After joining, select **Open event chat**. Withdrawing removes your access to that event chat and future group-message delivery; it does not delete previous messages for remaining members.
+
+![Signed-in attendee viewing Toronto Waterfront Walk with Interested selected and Open event chat available](images/user-guide-event-rsvp.jpg)
+
+*RSVP: Interested is selected, the participant count is updated, and event chat is available.*
+
+### 4. Use group chat and direct messages
+
+1. Open **Chats** and select an available conversation, or use **Open event chat** from an event you joined.
+2. Type a message and press **Enter** or select the send arrow. Use **Shift + Enter** for a new line and **Load earlier messages** to retrieve older history.
+3. To start a direct conversation, select **Message** on another user's public profile or the message icon beside a chat member. The sender sees **Message request sent**. The recipient opens the conversation in **Chats** and selects **Accept request** or **Decline**. Neither person can send until the request is accepted.
+4. Return to **Chats** to reopen saved conversations. If the app shows **Reconnecting…**, you can keep drafting; wait for the connection before sending. If a send times out, check the conversation before retrying to avoid sending the same text twice.
+
+![Event group chat displaying messages from the organizer and attendee with the message composer](images/user-guide-group-chat.jpg)
+
+*Event chat: the organizer and attendee exchange messages in the same event conversation.*
+
+<details>
+<summary>Direct-message request and accepted conversation</summary>
+
+![Recipient view of a pending direct-message request with Accept request and Decline actions](images/user-guide-dm-request.jpg)
+
+*Pending request: the recipient chooses whether to open the conversation.*
+
+![Accepted direct conversation with messages from both accounts and an enabled composer](images/user-guide-direct-chat.jpg)
+
+*Accepted request: both users can exchange messages and return to the saved conversation.*
+
+</details>
+
+### 5. Publish, edit, or cancel an event
+
+1. Select **Create event**. Enter a title, description, category, future start date/time, city, and venue. Add an end time, attendee notes, and a price in CAD if needed; a price of 0 means free. When using address search, select a suggested result to save its location.
+2. Optionally choose a JPEG, PNG, or WebP cover image up to 5 MB, then select **Post event**.
+3. On the resulting detail page, confirm the title, date/time, venue, and cover. If the photo upload fails after the event is saved, retry through the form rather than posting a duplicate event.
+4. To change your own listing, open its detail page, select **Edit event**, update the fields, and select **Save changes**. You can replace the cover or select **Remove photo**.
+5. To cancel your listing, select **Cancel event**, then **Confirm cancellation**. The detail page shows the cancelled status, and eligible attendees receive an alert. Other users cannot edit or cancel your event.
+
+![Create event form containing the demonstration title, description, date, category, and city](images/user-guide-create-event.jpg)
+
+*Publish: enter the event details. The optional end time can remain blank.*
+
+<details>
+<summary>Location, cover-image controls, and cancellation</summary>
+
+![Lower part of the event form showing the selected address, attendee notes, price, optional image selector, and Post event](images/user-guide-create-event-details.jpg)
+
+*Complete the form: select an address, add meeting instructions, and choose Post event. No image was uploaded in this example.*
+
+![Organizer's event detail page with Confirm cancellation and Keep event actions](images/user-guide-cancel-event.jpg)
+
+*Cancel: the organizer reviews the confirmation before cancelling the listing.*
+
+![Attendee opening a cancellation alert and viewing the event's cancelled status](images/user-guide-cancelled-event.jpg)
+
+*After cancellation: the saved event remains accessible from its alert and displays the cancelled status.*
+
+</details>
+
+### 6. Read notifications
+
+1. Open the notification bell or **Notifications** to see saved event updates, cancellations, and chat alerts. The unread count indicates items needing attention.
+2. Select an alert to mark it read and open its event or conversation. Use **Unread** to filter, **All** to restore the list, **Mark all as read** to clear unread status, and **Load earlier notifications** for older items.
+3. Under **Browser notifications**, select **Enable browser alerts** and allow permission in the browser prompt. These alerts require the app to remain open in a tab; in-app notifications still work if browser permission is blocked.
+4. After being offline, sign in again and open **Notifications** to retrieve saved alerts.
+
+![Attendee notification inbox containing unread cancellation, event update, and chat alerts, with filters and browser notification settings](images/user-guide-notifications.jpg)
+
+*Notifications: saved alerts remain in the inbox; opening an alert marks it read and opens the related page.*
+
+<details>
+<summary>Live alerts while using another page</summary>
+
+![Attendee receiving live chat, event-update, and cancellation alerts while a direct conversation is open](images/user-guide-live-alerts.jpg)
+
+*Live alerts: updates also appear while the attendee is using another part of the app.*
+
+</details>
 
 ### Two-account walkthrough
 
-The walkthrough uses two verified accounts in separate browser sessions, such as a regular window and a private window. Both sessions stay open during the live update checks.
+Use two verified accounts with completed profiles in separate browser sessions, such as a regular window and a private window. This keeps the organizer and attendee signed in independently. Keep both sessions open during live checks.
 
-1. The organizer posts a Toronto event with a distinctive title, a future start date, a meeting point, notes, and a cover image. The organizer checks the cover, date, and venue on the detail page.
-2. The attendee chooses **Toronto** in **Explore**, searches for the title, and opens the listing. The attendee checks the cover, selects **Interested**, and sends a message in the event chat.
-3. The organizer replies in the event chat, and the attendee checks for the reply. Either user can select the message icon next to the other account in the member list to start a direct-message request. The recipient opens it in **Chats** and accepts it before either user sends a message.
-4. The organizer selects **Edit event**, changes the meeting point or start time, and saves. The attendee opens the alert to verify the change. For the offline delivery check, the attendee closes the session before another change, then signs in again and opens **Notifications**.
-5. The organizer selects **Cancel event** and confirms. The attendee opens the alert, checks that the detail page shows the event as cancelled, and uses **Unread** or **Mark all as read** to check the inbox state.
+1. **Publish and discover:** The organizer creates a future Toronto event with a distinctive title and cover. The attendee selects Toronto, searches for the title, and checks the same details and cover.
+2. **Join and chat:** The attendee selects Interested and sends a group message. The organizer receives it and replies without a page refresh.
+3. **Request a DM:** One user sends a direct-message request; the other accepts. Send a message and check that it appears in both sessions.
+4. **Check saved updates:** The organizer edits the meeting point or start time. The attendee opens the resulting alert. Close the attendee session before another edit, then sign back in and check the saved inbox.
+5. **Cancel:** The organizer confirms cancellation. The attendee opens the cancellation alert and checks that the detail page displays the cancelled status.
 
-If a listing is missing from **Explore**, the city, start time, and filters are the first settings to check. A user who still sees a verification prompt can follow the email link and select **I’ve verified my email** to refresh the session. The same form supports retrying a failed image upload. The event and profile edit pages support replacing or removing saved images.
+### Common questions
+
+| Situation | What to do |
+| --- | --- |
+| An event is missing from Explore | Check the selected city, future start date, cancellation status, and active filters. Clear filters and search by the exact title. |
+| Email verification still appears | Open the email link, return to the app, and select **I’ve verified my email**. |
+| Event chat is unavailable | Sign in, verify your email, and choose **Interested** or **Going** on a scheduled event. |
+| A direct chat has no composer | Wait for the recipient to accept the message request. |
+| An image upload fails | Follow the displayed error, check the file type and 5 MB limit, and retry on the saved event or profile. |
+| Desktop alerts do not appear | Check browser permission and keep an app tab open. Read saved alerts in **Notifications**. |
 
 ## Development Guide
 
@@ -240,9 +383,13 @@ The Chromium end-to-end suite is an optional isolated test. It uses a disposable
 
 ## AI Assistance and Verification
 
-The team used AI to compare architectures and review frontend and API integration, PostgreSQL-backed chat, and the Firebase and Spaces workflows. The architecture review emphasized the scalability and independent deployment of microservices and gave less weight to integration costs for a course prototype. The team kept a shared PostgreSQL database and split the backend by application responsibility. [Proposal discussion](docs/event-buddy-finder-proposal.md#42-exploration-and-evaluation) · [AI interaction record](ai-session.md) · [Earlier integration notes](https://github.com/IreneLime/event-buddy-finder/blob/6debd79/ai-session.md)
+We first defined the core event-discovery and attendee-coordination workflow, database schema, architecture, and high-level API contracts through team discussion. We wrote service endpoints and designed the test framework and unit-test cases. Our initial technical questions concerned keeping event participation and chat permissions consistent and delivering live updates without losing saved data. These requirements guided our evaluation of AI suggestions.
 
-The team evaluated integration behavior with service tests and a two-user Chromium flow. PostgreSQL tests cover chat persistence, participation-based access, and event notifications. The recorded real-cloud check verified that a second account could download the exact bytes of an uploaded cover through a signed URL, that an unauthorized delete was rejected, and that replacing and deleting the cover cleaned up the corresponding Spaces objects. [Real-time verification](docs/realtime-testing.md) · [Browser verification](apps/web/E2E.md) · [Spaces round-trip results](docs/spaces-roundtrip-verification.md)
+We used AI to explore design tradeoffs, refine database queries and frontend/backend integration, investigate difficult bugs, and simulate browser interactions to reproduce user-facing problems. For architecture, AI emphasized microservice scalability; we weighed that against integration costs and retained a shared PostgreSQL database with services divided by application responsibility.
+
+We treated AI-assisted designs and fixes as proposals requiring review. One limitation was that a simpler schema did not by itself establish safe data-deletion behavior: during consolidation review, we found that cascading user deletion could erase historical messages and changed the relevant foreign keys to `ON DELETE RESTRICT`. We also corrected an outdated DM retry test to respect recipient acceptance. These are documented team corrections within the AI-assisted work, rather than claims that every original mistake came from AI.
+
+We verified changes through manual user-flow testing and GitHub Actions, which runs builds, type checks, unit/service tests, PostgreSQL integration tests, and Chromium browser journeys. Focused regressions reproduce delayed-response races, duplicate messages, and failed requests; two-account workflows check chat and notifications, while restart tests check persistence. Real Firebase and Spaces behavior was checked separately from emulator-based CI.
 
 ## Individual Contributions
 

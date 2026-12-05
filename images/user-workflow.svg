@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1240" height="1980" viewBox="0 0 1240 1980" role="img" aria-labelledby="title desc">
+<title id="title">Event Buddy Finder user workflow</title><desc id="desc">Sign in or register, verify email and complete a profile if needed, explore events, RSVP and chat, optionally request direct messages or manage events, read notifications, continue exploring or sign out.</desc>
+<defs><marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L9,4.5 L0,9 Z" fill="#64748b"/></marker></defs>
+<rect width="1240" height="1980" fill="white"/><text x="40" y="40" font-family="Arial,Helvetica,sans-serif" font-size="27" font-weight="700" fill="#203047">Event Buddy Finder · User workflow</text><text x="40" y="67" font-family="Arial,Helvetica,sans-serif" font-size="16" fill="#64748b">Solid arrows: main flow    ·    Dashed arrows: optional actions and event alerts</text>
+<path d="M600,142 L600,182" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,248 L600,290" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,390 L600,430" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="621" y="415" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Yes</text>
+<path d="M720,340 L885,340" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="800" y="325" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">No</text>
+<path d="M1025,384 L1025,458" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,502 L600,548" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M720,598 L810,598 L810,501 L885,501" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="776" y="582" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">No</text>
+<path d="M1025,544 L1025,590" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1025,668 L1025,744 L780,744" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,648 L600,700" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="623" y="681" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Yes</text>
+<path d="M420,744 L340,744" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="380" y="772" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Optional</text>
+<path d="M197.5,704 L197.5,665 L395,665 L395,718 L420,718" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="260" y="650" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Back to Explore</text>
+<path d="M600,788 L600,854" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,930 L600,984" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,1064 L600,1118" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M435,1158 L340,1158" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="385" y="1141" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Optional</text>
+<path d="M197.5,1198 L197.5,1244" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M197.5,1324 L197.5,1370" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="246" y="1352" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Accepted</text>
+<path d="M197.5,1442 L197.5,1524 L420,1524" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,1198 L600,1480" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M780,764 L840,764 L840,824 L1025,824 L1025,854" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="999" y="805" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Organize an event</text>
+<path d="M1025,934 L1025,984" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M1025,1072 L1025,1524 L780,1524" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" stroke-dasharray="7 5" marker-end="url(#arrow)"/>
+<text x="1025" y="1280" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Eligible attendees</text>
+<text x="1025" y="1303" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">receive change alerts</text>
+<path d="M600,1568 L600,1626" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<path d="M600,1726 L600,1780" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="622" y="1760" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">No</text>
+<path d="M720,1676 L1205,1676 L1205,718 L780,718" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<text x="1010" y="1658" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="600" fill="#475569" stroke="white" stroke-width="5" paint-order="stroke">Yes — return to Explore</text>
+<path d="M600,1844 L600,1884" fill="none" stroke="#64748b" stroke-width="2" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<ellipse cx="600" cy="118" rx="85" ry="24" fill="#203047" stroke="#203047" stroke-width="1.8"/>
+<text x="600" y="125" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#ffffff">START</text>
+<rect x="435" y="182" width="330" height="66" rx="13" fill="#eaf3ff" stroke="#6a9de6" stroke-width="1.8"/>
+<text x="600" y="205" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#164477">Open Event Buddy Finder</text>
+<text x="600" y="230" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#164477">Select Sign in</text>
+<polygon points="600,290 720,340 600,390 480,340" fill="#fff4d9" stroke="#d5a044" stroke-width="1.8"/>
+<text x="600" y="347" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#80541c">Have an account?</text>
+<rect x="435" y="430" width="330" height="72" rx="13" fill="#eaf3ff" stroke="#6a9de6" stroke-width="1.8"/>
+<text x="600" y="456" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#164477">Sign in</text>
+<text x="600" y="481" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#164477">Enter email and password</text>
+<rect x="885" y="306" width="280" height="78" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="1025" y="335" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Create account</text>
+<text x="1025" y="360" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Register with email and password</text>
+<polygon points="600,548 720,598 600,648 480,598" fill="#fff4d9" stroke="#d5a044" stroke-width="1.8"/>
+<text x="600" y="605" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#80541c">Profile complete?</text>
+<rect x="885" y="458" width="280" height="86" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="1025" y="481" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Verify email if needed</text>
+<text x="1025" y="506" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Open email link; select</text>
+<text x="1025" y="529" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">“I’ve verified my email”</text>
+<rect x="885" y="590" width="280" height="78" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="1025" y="609" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Complete your profile</text>
+<text x="1025" y="634" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Display name; optional bio</text>
+<text x="1025" y="657" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">and interests</text>
+<rect x="420" y="700" width="360" height="88" rx="13" fill="#203047" stroke="#203047" stroke-width="1.8"/>
+<text x="600" y="724" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#ffffff">Explore events</text>
+<text x="600" y="749" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#ffffff">City, search, filters</text>
+<text x="600" y="772" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#ffffff">Cards / Calendar / Map</text>
+<rect x="55" y="704" width="285" height="88" rx="13" fill="#f0f4f8" stroke="#94a3b8" stroke-width="1.8"/>
+<text x="197.5" y="738" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#34465c">My profile / Edit profile</text>
+<text x="197.5" y="763" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#34465c">Update details, interests, or photo</text>
+<rect x="435" y="854" width="330" height="76" rx="13" fill="#eaf3ff" stroke="#6a9de6" stroke-width="1.8"/>
+<text x="600" y="882" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#164477">Open an event</text>
+<text x="600" y="907" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#164477">Check date, venue, and organizer</text>
+<rect x="435" y="984" width="330" height="80" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="600" y="1014" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Choose Interested or Going</text>
+<text x="600" y="1039" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Select the active status again to withdraw</text>
+<rect x="435" y="1118" width="330" height="80" rx="13" fill="#f1edff" stroke="#a28bd4" stroke-width="1.8"/>
+<text x="600" y="1148" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#594084">Open event chat</text>
+<text x="600" y="1173" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#594084">Coordinate with current participants</text>
+<rect x="55" y="1118" width="285" height="80" rx="13" fill="#f1edff" stroke="#a28bd4" stroke-width="1.8"/>
+<text x="197.5" y="1148" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#594084">Request a direct message</text>
+<text x="197.5" y="1173" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#594084">Select Message on a member’s profile</text>
+<rect x="55" y="1244" width="285" height="80" rx="13" fill="#fff4d9" stroke="#d5a044" stroke-width="1.8"/>
+<text x="197.5" y="1274" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#80541c">Recipient reviews request</text>
+<text x="197.5" y="1299" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#80541c">Accept to chat; decline to close</text>
+<rect x="55" y="1370" width="285" height="72" rx="13" fill="#f1edff" stroke="#a28bd4" stroke-width="1.8"/>
+<text x="197.5" y="1396" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#594084">Direct chat</text>
+<text x="197.5" y="1421" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#594084">Send messages after acceptance</text>
+<rect x="885" y="854" width="280" height="80" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="1025" y="874" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Create an event</text>
+<text x="1025" y="899" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Details, future date, and venue</text>
+<text x="1025" y="922" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Optional cover image</text>
+<rect x="885" y="984" width="280" height="88" rx="13" fill="#e9f8ef" stroke="#63ad83" stroke-width="1.8"/>
+<text x="1025" y="1018" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#205d3b">Manage your own event</text>
+<text x="1025" y="1043" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#205d3b">Edit and save, or confirm cancellation</text>
+<rect x="420" y="1480" width="360" height="88" rx="13" fill="#eaf3ff" stroke="#6a9de6" stroke-width="1.8"/>
+<text x="600" y="1504" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#164477">Open Notifications</text>
+<text x="600" y="1529" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#164477">Read updates, cancellations, and chat alerts</text>
+<text x="600" y="1552" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" fill="#164477">Open an alert or mark it read</text>
+<polygon points="600,1626 720,1676 600,1726 480,1676" fill="#fff4d9" stroke="#d5a044" stroke-width="1.8"/>
+<text x="600" y="1683" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="18" font-weight="700" fill="#80541c">More to explore?</text>
+<rect x="435" y="1780" width="330" height="64" rx="13" fill="#f0f4f8" stroke="#94a3b8" stroke-width="1.8"/>
+<text x="600" y="1819" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#34465c">Sign out</text>
+<ellipse cx="600" cy="1908" rx="85" ry="24" fill="#203047" stroke="#203047" stroke-width="1.8"/>
+<text x="600" y="1915" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="700" fill="#ffffff">END</text>
+</svg>
