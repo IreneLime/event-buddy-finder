@@ -7,7 +7,7 @@ Event Buddy Finder is a social event-discovery platform for people across the Gr
 
 | Team member | Student number | Email                                                                 |
 | ----------- | -------------- | --------------------------------------------------------------------- |
-| Bella Huang | 1007243715     | [bella.huang@mail.toronto.ca](mailto:bella.huang@mail.toronto.ca)     |
+| Bella Huang | 1007243715     | [bella.huang@mail.utoronto.ca](mailto:bella.huang@mail.utoronto.ca)   |
 | Cathy Chen  | 1006712675     | [mycathy.chen@mail.utoronto.ca](mailto:mycathy.chen@mail.utoronto.ca) |
 | Grace Li    | 1007098533     | [mengshu.li@mail.utoronto.ca](mailto:mengshu.li@mail.utoronto.ca)     |
 | Irene Li    | 1007033620     | [ireneyr.li@mail.utoronto.ca](mailto:ireneyr.li@mail.utoronto.ca)     |
