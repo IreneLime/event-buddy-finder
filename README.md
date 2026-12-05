@@ -7,7 +7,7 @@ Event Buddy Finder is a social event-discovery platform for people across the Gr
 
 | Team member | Student number | Email                                                                 |
 | ----------- | -------------- | --------------------------------------------------------------------- |
-| Bella Huang | 1007243715     | [bella.huang@mail.toronto.ca](mailto:bella.huang@mail.toronto.ca)     |
+| Bella Huang | 1007243715     | [bella.huang@mail.utoronto.ca](mailto:bella.huang@mail.utoronto.ca)   |
 | Cathy Chen  | 1006712675     | [mycathy.chen@mail.utoronto.ca](mailto:mycathy.chen@mail.utoronto.ca) |
 | Grace Li    | 1007098533     | [mengshu.li@mail.utoronto.ca](mailto:mengshu.li@mail.utoronto.ca)     |
 | Irene Li    | 1007033620     | [ireneyr.li@mail.utoronto.ca](mailto:ireneyr.li@mail.utoronto.ca)     |
@@ -93,9 +93,17 @@ For event updates and cancellations, a PostgreSQL trigger inserts alerts in the 
 
 ### Cloud integrations
 
-**Firebase Authentication** handles email/password sign-in and email verification. The browser sends its ID token with protected HTTP requests and when opening a Socket.IO connection. The Events API verifies tokens directly with the Firebase Admin SDK. The User, Image, and Chat APIs delegate verification to the Auth API. Each service applies its own permissions using the verified identity.
+![Cloud integration flow from Firebase sign-in to protected API calls, with image uploads to DigitalOcean Spaces and object keys stored in PostgreSQL](images/cloud-integrations.svg)
 
-**DigitalOcean Spaces** stores private event covers and profile photos. For a new event, the Events API saves the listing first. The Image API then checks ownership and validates the cover’s bytes and size before uploading it through the S3-compatible API. PostgreSQL stores the object key. The browser obtains a temporary signed URL from the Image API and downloads the file directly from Spaces. Separating the upload from event creation lets organizers retry a failed upload against the saved listing. The recorded cloud check verified the downloaded bytes and cleanup after replacement or removal. [Storage flow](images/cloud-storage-flow-simple.png) · [Spaces verification](docs/spaces-roundtrip-verification.md)
+#### Firebase Authentication
+
+Users register and sign in with email and password through the Firebase Web SDK. Firebase sends a verification email. After the user follows the link, the app refreshes the session so the backend can see the updated verification status. Firebase manages credentials, and PostgreSQL uses the Firebase user ID (`firebase_uid`) to link the account to its application profile.
+
+The browser sends its Firebase ID token as a bearer token on protected REST requests and in the Socket.IO handshake. The Events API verifies tokens with the Firebase Admin SDK. The User, Image, and Chat APIs delegate verification to the Auth API. The backend then applies rules based on the verified identity, such as requiring a verified email for profile setup or event posting, limiting event edits to the organizer, and checking membership for event chat. Public listings remain open to guests. [Auth API reference](services/auth-api/README.md)
+
+#### DigitalOcean Spaces
+
+DigitalOcean Spaces stores private event covers and profile photos. For a new event, the Events API saves the listing first. The Image API then checks ownership and validates the cover’s bytes and size before uploading it through the S3-compatible API. PostgreSQL stores the object key. The browser obtains a temporary signed URL from the Image API and downloads the file directly from Spaces. Separating the upload from event creation lets organizers retry a failed upload against the saved listing. The recorded cloud check verified the downloaded bytes and cleanup after replacement or removal. [Spaces verification](docs/spaces-roundtrip-verification.md)
 
 ### API Reference
 
@@ -377,7 +385,7 @@ The Chromium end-to-end suite is an optional isolated test. It uses a disposable
 
 ## Deployment Information
 
-**Live application:** [Event Buddy Finder](https://event-buddy-finder-zqiu.onrender.com/)
+**Live application:** <https://event-buddy-finder-zqiu.onrender.com/>
 
 **Hosting:** Render hosts the deployed application and PostgreSQL database. Firebase Authentication provides user sign-in, and DigitalOcean Spaces stores event and profile images. The Docker setup above uses real Firebase and Spaces services with a local PostgreSQL database.
 
