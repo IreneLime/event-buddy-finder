@@ -41,8 +41,12 @@ for setting in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PRO
   GOOGLE_APPLICATION_CREDENTIALS SPACES_ENDPOINT SPACES_BUCKET SPACES_ACCESS_KEY_ID SPACES_SECRET_ACCESS_KEY; do
   [[ -n ${!setting:-} ]] || { printf 'Fill in %s in .env.\n' "$setting" >&2; exit 1; }
 done
-[[ "$GOOGLE_APPLICATION_CREDENTIALS" == /* && -r "$GOOGLE_APPLICATION_CREDENTIALS" ]] || {
-  printf '%s\n' 'Set GOOGLE_APPLICATION_CREDENTIALS in .env to the readable absolute path of the Firebase Admin JSON file.' >&2
+if [[ "$GOOGLE_APPLICATION_CREDENTIALS" != /* ]]; then
+  GOOGLE_APPLICATION_CREDENTIALS="$PWD/${GOOGLE_APPLICATION_CREDENTIALS#./}"
+fi
+export GOOGLE_APPLICATION_CREDENTIALS
+[[ -f "$GOOGLE_APPLICATION_CREDENTIALS" && -r "$GOOGLE_APPLICATION_CREDENTIALS" ]] || {
+  printf '%s\n' 'Set GOOGLE_APPLICATION_CREDENTIALS in .env to a readable Firebase Admin JSON file.' >&2
   exit 1
 }
 node -e '
